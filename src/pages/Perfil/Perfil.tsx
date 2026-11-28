@@ -85,6 +85,7 @@ interface ResumenGestion {
   docentes: number | null;
   tramitesPendientes: number | null;
   materias: number | null;
+  unidades: number | null;
 }
 
 const MONTHS_ES = [
@@ -395,6 +396,7 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
     docentes: null,
     tramitesPendientes: null,
     materias: null,
+    unidades: null,
   });
 
   // Edit profile form state
@@ -554,7 +556,7 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
           resDocenteDetail,
           resCambios,
         ] = await Promise.all([
-          userIsUnitAdmin
+          userIsUnitAdmin || userIsGlobalAdmin
             ? fetch(`${apiUrl}/api/unidades`, { headers, signal: controller.signal }).catch(() => null)
             : Promise.resolve(null),
           fetch(`${apiUrl}/api/docentes?estado=Activo&page=0&size=1`, {
@@ -565,10 +567,12 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
             headers,
             signal: controller.signal,
           }).catch(() => null),
-          fetch(`${apiUrl}/api/materias?size=1000`, {
-            headers,
-            signal: controller.signal,
-          }).catch(() => null),
+          !userIsGlobalAdmin
+            ? fetch(`${apiUrl}/api/materias?size=1000`, {
+                headers,
+                signal: controller.signal,
+              }).catch(() => null)
+            : Promise.resolve(null),
           userIsUnitAdmin && resolvedId !== null
             ? fetch(`${apiUrl}/api/docentes/${resolvedId}`, {
                 headers,
@@ -605,36 +609,47 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
           }
         }
 
-        // Enrich unit metadata from /api/unidades if unit admin
-        if (userIsUnitAdmin && resUnidades?.ok) {
+        // Parse /api/unidades for Admin Global count and Unit Admin metadata enrichment
+        let unidadesCount: number | null = null;
+        if (resUnidades?.ok) {
           const unidadesData = await resUnidades.json();
           const unidadesList: LooseRecord[] = Array.isArray(unidadesData)
             ? (unidadesData as LooseRecord[])
-            : [];
-          let matchedUnit: LooseRecord | null = null;
-          if (resolvedUnidadId !== null) {
-            matchedUnit =
-              unidadesList.find((u) => Number(u.unidadId ?? u.id) === Number(resolvedUnidadId)) ||
-              null;
-          } else if (resolvedUnidadNombre) {
-            const normTarget = normalizeText(resolvedUnidadNombre);
-            matchedUnit =
-              unidadesList.find(
-                (u) => normalizeText(getStr(u.unidadNombre ?? u.nombre)) === normTarget
-              ) || null;
-          }
-          if (matchedUnit) {
-            const matchedTipo = asRecord(matchedUnit.tipoUnidad);
-            resolvedUnidadId = resolvedUnidadId ?? Number(matchedUnit.unidadId ?? matchedUnit.id);
-            resolvedUnidadNombre =
-              resolvedUnidadNombre || getStr(matchedUnit.unidadNombre || matchedUnit.nombre);
-            resolvedTipoUnidadNombre =
-              resolvedTipoUnidadNombre ||
-              getStr(
-                matchedUnit.tipoUnidadNombre ||
-                  matchedTipo?.tipoUnidadNombre ||
-                  matchedTipo?.nombre
-              );
+            : Array.isArray(unidadesData?.content)
+              ? (unidadesData.content as LooseRecord[])
+              : [];
+
+          const activeUnidades = unidadesList.filter(
+            (u) => u.activo !== false && !isMateriaInactive(getStr(u.estado))
+          );
+          unidadesCount = activeUnidades.length;
+
+          if (userIsUnitAdmin) {
+            let matchedUnit: LooseRecord | null = null;
+            if (resolvedUnidadId !== null) {
+              matchedUnit =
+                unidadesList.find((u) => Number(u.unidadId ?? u.id) === Number(resolvedUnidadId)) ||
+                null;
+            } else if (resolvedUnidadNombre) {
+              const normTarget = normalizeText(resolvedUnidadNombre);
+              matchedUnit =
+                unidadesList.find(
+                  (u) => normalizeText(getStr(u.unidadNombre ?? u.nombre)) === normTarget
+                ) || null;
+            }
+            if (matchedUnit) {
+              const matchedTipo = asRecord(matchedUnit.tipoUnidad);
+              resolvedUnidadId = resolvedUnidadId ?? Number(matchedUnit.unidadId ?? matchedUnit.id);
+              resolvedUnidadNombre =
+                resolvedUnidadNombre || getStr(matchedUnit.unidadNombre || matchedUnit.nombre);
+              resolvedTipoUnidadNombre =
+                resolvedTipoUnidadNombre ||
+                getStr(
+                  matchedUnit.tipoUnidadNombre ||
+                    matchedTipo?.tipoUnidadNombre ||
+                    matchedTipo?.nombre
+                );
+            }
           }
         }
 
@@ -808,6 +823,7 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
           docentes: docentesCount,
           tramitesPendientes: tramitesCount,
           materias: materiasCount,
+          unidades: unidadesCount,
         });
 
         // Parse recent activities
@@ -843,7 +859,7 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
 
     loadProfileAndStats();
     return () => controller.abort();
-  }, [onLogout, tokenUser, tokenUnit, userIsUnitAdmin]);
+  }, [onLogout, tokenUser, tokenUnit, userIsGlobalAdmin, userIsUnitAdmin]);
 
   const fullName = useMemo(() => {
     const combined = `${profile.nombre} ${profile.apellido}`.trim();
@@ -881,11 +897,11 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
       const scopePart = profile.cargo
         ? `${profile.cargo} - Facultad de Filosofía, Humanidades y Artes`
         : 'Facultad de Filosofía, Humanidades y Artes';
-      return `Admin. Global - ${scopePart}${desdeSuffix}`;
+      return `Administrador Global - ${scopePart}${desdeSuffix}`;
     }
 
     if (userIsUnitAdmin) {
-      return `Admin. de Unidad - ${unitFullLabel}${desdeSuffix}`;
+      return `Administrador de Unidad - ${unitFullLabel}${desdeSuffix}`;
     }
 
     const roleText = formatDisplayCargo(tokenUser.rol) || 'Usuario';
@@ -909,6 +925,21 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
     if (userIsGlobalAdmin) return 'Facultad de Filosofía, Humanidades y Artes';
     return profile.unidadNombre || 'No asignada';
   }, [userIsGlobalAdmin, profile.unidadNombre]);
+
+  const cargoFieldValue = useMemo(() => {
+    const cargo = profile.cargo.trim();
+    const tipo = profile.tipoUnidadNombre.trim();
+
+    if (!cargo) {
+      return userIsGlobalAdmin ? 'Administrador Global' : 'Administrador de Unidad';
+    }
+
+    if (userIsUnitAdmin && tipo && !normalizeText(cargo).includes(normalizeText(tipo))) {
+      return `${cargo} de ${tipo}`;
+    }
+
+    return cargo;
+  }, [profile.cargo, profile.tipoUnidadNombre, userIsGlobalAdmin, userIsUnitAdmin]);
 
   const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
     if (!showRoleSwitcher) return;
@@ -1287,7 +1318,7 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
                         <dd className="perfil-contact-value">
                           {showingDocenteView
                             ? docenteProfile?.legajo || 'No registrado'
-                            : profile.cargo || (userIsGlobalAdmin ? 'Administrador Global' : 'Administrador de Unidad')}
+                            : cargoFieldValue}
                         </dd>
                       </div>
 
@@ -1420,9 +1451,17 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
                           onClick={() => onNavigate?.('inicio')}
                         >
                           <span className="perfil-stat-value">
-                            {resumen.materias !== null ? resumen.materias : '—'}
+                            {userIsGlobalAdmin
+                              ? resumen.unidades !== null
+                                ? resumen.unidades
+                                : '—'
+                              : resumen.materias !== null
+                                ? resumen.materias
+                                : '—'}
                           </span>
-                          <span className="perfil-stat-label">Materias supervisadas</span>
+                          <span className="perfil-stat-label">
+                            {userIsGlobalAdmin ? 'Unidades académicas' : 'Materias supervisadas'}
+                          </span>
                         </button>
                       </div>
                     )}
@@ -1779,7 +1818,7 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
               </div>
               <p className="perfil-session-meta">
                 Usuario: <strong>{profile.username || '—'}</strong> · Rol:{' '}
-                <strong>{userIsGlobalAdmin ? 'Admin. Global' : userIsUnitAdmin ? 'Admin. de Unidad' : formatDisplayCargo(tokenUser.rol) || 'Usuario'}</strong>
+                <strong>{userIsGlobalAdmin ? 'Administrador Global' : userIsUnitAdmin ? 'Administrador de Unidad' : formatDisplayCargo(tokenUser.rol) || 'Usuario'}</strong>
               </p>
               <p className="perfil-session-meta">
                 Iniciada: {formatFullTimestamp(tokenUser.iatMs)}
