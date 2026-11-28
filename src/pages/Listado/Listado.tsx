@@ -1,10 +1,11 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import './Listado.css';
 import Sidebar from '../../components/Sidebar';
 import Topbar from '../../components/Topbar';
 import FilterBar, { type FilterCategory, type FilterOption } from '../../components/FilterBar';
 import ExportButton from '../../components/ExportButton';
 import { FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight, FiChevronUp, FiChevronDown } from 'react-icons/fi';
+import { isUnitAdmin, getUserUnitInfo } from '../../utils/auth';
 
 type SortDirection = 'asc' | 'desc';
 
@@ -84,6 +85,32 @@ interface ListadoProps {
   onTabChange?: (tab: 'docentes' | 'cargos' | 'licencias') => void;
 }
 
+interface MateriaCatalogItem {
+  id: number;
+  rawName: string;
+  plan: string | null;
+  label: string;
+}
+
+const normalizeText = (value: string): string =>
+  value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
+
+const isMateriaInactive = (estado?: string | null): boolean => {
+  if (!estado) return false;
+  const normalized = estado.trim().toLowerCase();
+  return (
+    normalized === 'dada de baja' ||
+    normalized === 'dado de baja' ||
+    normalized === 'inactiva' ||
+    normalized === 'inactivo'
+  );
+};
+
 const calculateRowsPerPage = (height: number): number => {
   if (height < 700) {
     return 6;
@@ -107,6 +134,8 @@ export default function Listado({
   const [cargosFilters, setCargosFilters] = useState<string[]>(['Estado: Asignado']);
   const [licenciasFilters, setLicenciasFilters] = useState<string[]>([]);
   const [motivosOptions, setMotivosOptions] = useState<FilterOption[]>([]);
+  const [materiasCatalog, setMateriasCatalog] = useState<MateriaCatalogItem[]>([]);
+  const docenteDetailsCacheRef = useRef<Map<number, any>>(new Map());
   const [filtersLoaded, setFiltersLoaded] = useState(false);
   const [availableFilters, setAvailableFilters] = useState<FilterCategory[]>([
     {
@@ -152,7 +181,7 @@ export default function Listado({
       ];
     }
     return availableFilters
-      .filter(filter => !(activeTab === 'cargos' && filter.id === 'unidad'))
+      .filter(filter => !(activeTab === 'cargos' && (filter.id === 'unidad' || filter.id === 'materia')))
       .map(filter => {
         if (filter.id === 'estado') {
           if (activeTab === 'cargos') {
@@ -216,27 +245,29 @@ export default function Listado({
         const headers: HeadersInit = token ? { 'Authorization': `Bearer ${token}` } : {};
 
         const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8081';
-        const [resCaracteres, resCategorias, resDedicaciones, resTiposUnidad, resUnidades, resMotivos] = await Promise.all([
+        const [resCaracteres, resCategorias, resDedicaciones, resTiposUnidad, resUnidades, resMotivos, resMaterias] = await Promise.all([
           fetch(`${apiUrl}/api/caracteres`, { headers }),
           fetch(`${apiUrl}/api/categorias`, { headers }),
           fetch(`${apiUrl}/api/dedicaciones`, { headers }),
           fetch(`${apiUrl}/api/tipos-unidad`, { headers }),
           fetch(`${apiUrl}/api/unidades`, { headers }),
-          fetch(`${apiUrl}/api/motivos-licencias`, { headers })
+          fetch(`${apiUrl}/api/motivos-licencias`, { headers }),
+          fetch(`${apiUrl}/api/materias?size=1000`, { headers }).catch(() => null)
         ]);
 
-        if (resCaracteres.status === 401 || resCategorias.status === 401 || resDedicaciones.status === 401 || resTiposUnidad.status === 401 || resUnidades.status === 401 || resMotivos.status === 401) {
+        if (resCaracteres.status === 401 || resCategorias.status === 401 || resDedicaciones.status === 401 || resTiposUnidad.status === 401 || resUnidades.status === 401 || resMotivos.status === 401 || resMaterias?.status === 401) {
           if (onLogout) onLogout();
           return;
         }
 
-        const [caracteres, categorias, dedicaciones, tiposUnidad, unidades, motivos] = await Promise.all([
+        const [caracteres, categorias, dedicaciones, tiposUnidad, unidades, motivos, materiasRaw] = await Promise.all([
           resCaracteres.ok ? resCaracteres.json() : [],
           resCategorias.ok ? resCategorias.json() : [],
           resDedicaciones.ok ? resDedicaciones.json() : [],
           resTiposUnidad.ok ? resTiposUnidad.json() : [],
           resUnidades.ok ? resUnidades.json() : [],
-          resMotivos.ok ? resMotivos.json() : []
+          resMotivos.ok ? resMotivos.json() : [],
+          resMaterias?.ok ? resMaterias.json() : []
         ]);
 
         if (Array.isArray(motivos)) {
@@ -258,6 +289,104 @@ export default function Listado({
                 a.label.localeCompare(b.label, 'es', { sensitivity: 'base' })
               )
           : [];
+
+        const materiasList: any[] = Array.isArray(materiasRaw)
+          ? materiasRaw
+          : Array.isArray(materiasRaw?.content)
+            ? materiasRaw.content
+            : [];
+        const activeMaterias = materiasList.filter((m: any) => !isMateriaInactive(m?.estado));
+
+        const buildMateriaCatalog = (list: any[]): MateriaCatalogItem[] => {
+          const nameCounts = new Map<string, number>();
+          list.forEach((m: any) => {
+            const rawName = String(m?.nombreMateria ?? m?.materiaNombre ?? m?.nombre ?? '').trim();
+            const key = normalizeText(rawName);
+            nameCounts.set(key, (nameCounts.get(key) || 0) + 1);
+          });
+
+          return list
+            .map((m: any) => {
+              const id = Number(m?.materiaId ?? m?.id);
+              const rawName = String(m?.nombreMateria ?? m?.materiaNombre ?? m?.nombre ?? `Materia #${id}`).trim();
+              const rawPlan = m?.planEstudio ?? m?.materiaPlanEstudio ?? m?.nroPlan ?? m?.plan ?? null;
+              const plan = rawPlan != null && String(rawPlan).trim() !== '' ? String(rawPlan).trim() : null;
+              const isDuplicateName = (nameCounts.get(normalizeText(rawName)) || 0) > 1;
+              const label = isDuplicateName && plan ? `${rawName} (Plan ${plan})` : rawName;
+              return { id, rawName, plan, label };
+            })
+            .filter((m: MateriaCatalogItem) => Number.isFinite(m.id) && m.id > 0);
+        };
+
+        let scopedMateriasRaw = activeMaterias;
+        if (isUnitAdmin()) {
+          const unitInfo = getUserUnitInfo();
+          let resolvedUnidadId = unitInfo.unidadId;
+          let resolvedUnidadNombre = unitInfo.unidadNombre;
+          if (resolvedUnidadId === null && resolvedUnidadNombre && Array.isArray(unidades)) {
+            const matched = unidades.find(
+              (u: any) => normalizeText(String(u.unidadNombre ?? u.nombre ?? '')) === normalizeText(resolvedUnidadNombre!)
+            );
+            if (matched) {
+              resolvedUnidadId = Number(matched.unidadId ?? matched.id);
+            }
+          }
+          const hasAnyUnidadField = activeMaterias.some(
+            (m: any) =>
+              m?.unidadId != null ||
+              m?.unidad_id != null ||
+              m?.unidad?.unidadId != null ||
+              m?.unidad?.id != null ||
+              m?.materiaUnidadId != null ||
+              m?.unidadNombre != null ||
+              m?.unidad?.unidadNombre != null ||
+              m?.unidad?.nombre != null
+          );
+          if (hasAnyUnidadField && (resolvedUnidadId !== null || resolvedUnidadNombre)) {
+            const filteredByUnit = activeMaterias.filter((m: any) => {
+              const mUnidadId =
+                m?.unidadId ??
+                m?.unidad_id ??
+                m?.unidad?.unidadId ??
+                m?.unidad?.id ??
+                m?.materiaUnidadId ??
+                null;
+              if (resolvedUnidadId !== null && mUnidadId !== null) {
+                return Number(mUnidadId) === Number(resolvedUnidadId);
+              }
+              const mUnidadNombre =
+                m?.unidadNombre ?? m?.unidad?.unidadNombre ?? m?.unidad?.nombre ?? '';
+              if (resolvedUnidadNombre && mUnidadNombre) {
+                return normalizeText(String(mUnidadNombre)) === normalizeText(resolvedUnidadNombre);
+              }
+              return false;
+            });
+            if (filteredByUnit.length > 0) {
+              scopedMateriasRaw = filteredByUnit;
+            }
+          }
+        }
+
+        const scopedCatalog = buildMateriaCatalog(scopedMateriasRaw);
+        const fullCatalog = buildMateriaCatalog(activeMaterias);
+        // Keep scoped catalog first so duplicate-name disambiguation matches Inicio for unit admins
+        const catalogById = new Map<number, MateriaCatalogItem>();
+        scopedCatalog.forEach(item => catalogById.set(item.id, item));
+        fullCatalog.forEach(item => {
+          if (!catalogById.has(item.id)) {
+            catalogById.set(item.id, item);
+          }
+        });
+        setMateriasCatalog(Array.from(catalogById.values()));
+
+        const materiasOptions: FilterOption[] = scopedCatalog
+          .map(item => ({
+            id: String(item.id),
+            label: item.label
+          }))
+          .sort((a: FilterOption, b: FilterOption) =>
+            a.label.localeCompare(b.label, 'es', { sensitivity: 'base' })
+          );
 
         setAvailableFilters([
           {
@@ -312,6 +441,11 @@ export default function Listado({
             id: 'unidad',
             name: 'Unidad',
             options: unidadesOptions
+          },
+          {
+            id: 'materia',
+            name: 'Materia',
+            options: materiasOptions
           }
         ]);
       } catch (err) {
@@ -356,6 +490,14 @@ export default function Listado({
       .filter(Boolean);
   }, [activeTab, appliedFilters]);
 
+  const selectedMaterias = useMemo(() => {
+    if (activeTab !== 'docentes') return [];
+    return appliedFilters
+      .filter(f => f.startsWith('Materia: '))
+      .map(f => f.slice('Materia: '.length).trim())
+      .filter(Boolean);
+  }, [activeTab, appliedFilters]);
+
   const hasUnresolvedFilters = useMemo(() => {
     if (filtersLoaded) return false;
     return appliedFilters.some(filter => {
@@ -385,7 +527,7 @@ export default function Listado({
             if (category.id === 'motivo') {
               params.append('motivoId', option.id);
             }
-          } else if (category.id !== 'unidad') {
+          } else if (category.id !== 'unidad' && category.id !== 'materia') {
             // Send both the ID (like categoryId=1) and the exact label (like categoria=Titular)
             // so the backend can use whichever it is actually looking for.
             params.append(`${category.id}Id`, option.id);
@@ -401,7 +543,7 @@ export default function Listado({
     return params.toString();
   }, [appliedFilters, dynamicAvailableFilters, activeTab]);
 
-  const needsAllRows = isSorting || selectedUnidades.length > 0;
+  const needsAllRows = isSorting || selectedUnidades.length > 0 || selectedMaterias.length > 0;
   const fetchPage = needsAllRows ? 0 : currentPage - 1;
   const fetchSize = needsAllRows ? 1000 : rowsPerPage;
 
@@ -471,6 +613,89 @@ export default function Listado({
             });
           }
 
+          if (activeTab === 'docentes' && selectedMaterias.length > 0) {
+            const targetMateriaIds = new Set<number>();
+            const targetMatchers: { normLabel: string; normBaseName: string; plan: string | null }[] = [];
+
+            selectedMaterias.forEach(selLabel => {
+              const normSel = normalizeText(selLabel);
+              const planMatch = selLabel.match(/^(.*?)\s*\(Plan\s+([^)]+)\)\s*$/i);
+              const normBaseName = planMatch ? normalizeText(planMatch[1]) : normSel;
+              const plan = planMatch ? planMatch[2].trim().toLowerCase() : null;
+              targetMatchers.push({ normLabel: normSel, normBaseName, plan });
+
+              materiasCatalog.forEach(cat => {
+                if (normalizeText(cat.label) === normSel) {
+                  targetMateriaIds.add(cat.id);
+                } else if (!plan && normalizeText(cat.rawName) === normBaseName) {
+                  targetMateriaIds.add(cat.id);
+                } else if (
+                  plan &&
+                  normalizeText(cat.rawName) === normBaseName &&
+                  cat.plan?.toLowerCase() === plan
+                ) {
+                  targetMateriaIds.add(cat.id);
+                }
+              });
+            });
+
+            const docenteIds: number[] = Array.from(
+              new Set<number>(
+                (items as any[])
+                  .map((d: any) => Number(d?.usuarioId ?? d?.id))
+                  .filter((id: number) => Number.isFinite(id) && id > 0)
+              )
+            );
+
+            const missingIds = docenteIds.filter(id => !docenteDetailsCacheRef.current.has(id));
+            const BATCH_SIZE = 15;
+            for (let i = 0; i < missingIds.length; i += BATCH_SIZE) {
+              const batch = missingIds.slice(i, i + BATCH_SIZE);
+              await Promise.all(
+                batch.map(async id => {
+                  try {
+                    const detailRes = await fetch(`${apiUrl}/api/docentes/${id}`, {
+                      headers,
+                      signal: controller.signal
+                    });
+                    if (detailRes.ok) {
+                      const detailJson = await detailRes.json();
+                      docenteDetailsCacheRef.current.set(id, detailJson);
+                    }
+                  } catch (err: any) {
+                    if (err?.name === 'AbortError') throw err;
+                  }
+                })
+              );
+            }
+
+            items = items.filter((d: any) => {
+              const docId = Number(d?.usuarioId ?? d?.id);
+              const detail = docenteDetailsCacheRef.current.get(docId);
+              const actividades = Array.isArray(detail?.actividadesActuales)
+                ? detail.actividadesActuales
+                : [];
+
+              return actividades.some((act: any) => {
+                const actMatId = Number(act?.materiaId);
+                if (Number.isFinite(actMatId) && targetMateriaIds.has(actMatId)) {
+                  return true;
+                }
+                if (act?.materiaNombre) {
+                  const normActName = normalizeText(String(act.materiaNombre));
+                  const actPlan = act?.plan != null ? String(act.plan).trim().toLowerCase() : null;
+                  return targetMatchers.some(m => {
+                    if (normActName === m.normLabel) return true;
+                    if (normActName !== m.normBaseName) return false;
+                    if (m.plan && actPlan) return actPlan === m.plan;
+                    return true;
+                  });
+                }
+                return false;
+              });
+            });
+          }
+
           if (activeTab === 'cargos') {
             setCargosData(items);
           } else if (activeTab === 'licencias') {
@@ -498,7 +723,7 @@ export default function Listado({
 
     fetchData();
     return () => controller.abort();
-  }, [fetchPage, fetchSize, needsAllRows, hasUnresolvedFilters, resolvedFilterQuery, selectedUnidades, searchTerm, activeTab, rowsPerPage]);
+  }, [fetchPage, fetchSize, needsAllRows, hasUnresolvedFilters, resolvedFilterQuery, selectedUnidades, selectedMaterias, materiasCatalog, searchTerm, activeTab, rowsPerPage]);
 
   const exportConfig = useMemo(() => {
     const params = new URLSearchParams();
