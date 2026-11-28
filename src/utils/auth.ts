@@ -3,6 +3,9 @@
  * and global 401 handling from JWT token in localStorage.
  */
 export const AUTH_EXPIRED_EVENT = 'atlas:auth-expired';
+export const ATLAS_NAVIGATE_EVENT = 'atlas:navigate';
+export const PROFILE_UPDATED_EVENT = 'atlas:profile-updated';
+export const USER_PROFILE_CACHE_KEY = 'atlas_user_profile_summary';
 
 const SESSION_STORAGE_KEYS = [
   'atlas_selected_docente',
@@ -10,10 +13,13 @@ const SESSION_STORAGE_KEYS = [
   'atlas_selected_licencia',
   'atlas_cargo_history',
   'atlas_listado_tab',
+  'atlas_listado_initial_filters',
+  'atlas_historial_initial_responsable',
   'atlas_new_user_initial_role',
   'atlas_new_user_return_page',
   'atlas_alta_cargo_return_page',
   'atlas_redesignacion_data',
+  USER_PROFILE_CACHE_KEY,
 ] as const;
 
 export const getParsedToken = (rawToken?: string | null): any | null => {
@@ -158,4 +164,93 @@ export const getUserUnitInfo = (): UserUnitInfo => {
     tipoUnidadId: tipoUnidadId !== null ? Number(tipoUnidadId) : null,
     tipoUnidadNombre: tipoUnidadNombre ? String(tipoUnidadNombre) : null,
   };
+};
+
+export interface CurrentTokenUser {
+  id: number | null;
+  username: string | null;
+  nombre: string | null;
+  apellido: string | null;
+  correo: string | null;
+  cargo: string | null;
+  fechaIngreso: string | null;
+  rol: string | null;
+  iatMs: number | null;
+  expMs: number | null;
+}
+
+export const getCurrentUserFromToken = (): CurrentTokenUser => {
+  const parsed = getParsedToken();
+  if (!parsed) {
+    return {
+      id: null,
+      username: null,
+      nombre: null,
+      apellido: null,
+      correo: null,
+      cargo: null,
+      fechaIngreso: null,
+      rol: null,
+      iatMs: null,
+      expMs: null,
+    };
+  }
+
+  const rawId = parsed.usuarioId ?? parsed.userId ?? parsed.id ?? null;
+  const parsedId = rawId !== null && !Number.isNaN(Number(rawId)) ? Number(rawId) : null;
+
+  return {
+    id: parsedId,
+    username: parsed.username ? String(parsed.username) : parsed.sub ? String(parsed.sub) : null,
+    nombre: parsed.nombre ? String(parsed.nombre) : parsed.firstName ? String(parsed.firstName) : null,
+    apellido: parsed.apellido ? String(parsed.apellido) : parsed.lastName ? String(parsed.lastName) : null,
+    correo: parsed.correo ? String(parsed.correo) : parsed.email ? String(parsed.email) : null,
+    cargo:
+      parsed.cargoNombre ?? parsed.cargo ?? parsed.cargoAdNombre ?? parsed.cargoAudNombre
+        ? String(parsed.cargoNombre ?? parsed.cargo ?? parsed.cargoAdNombre ?? parsed.cargoAudNombre)
+        : null,
+    fechaIngreso:
+      parsed.fechaIngreso ?? parsed.fechaCreacion
+        ? String(parsed.fechaIngreso ?? parsed.fechaCreacion)
+        : null,
+    rol: getUserRole(),
+    iatMs: typeof parsed.iat === 'number' && Number.isFinite(parsed.iat) ? parsed.iat * 1000 : null,
+    expMs: typeof parsed.exp === 'number' && Number.isFinite(parsed.exp) ? parsed.exp * 1000 : null,
+  };
+};
+
+export interface UserProfileSummary {
+  nombre?: string | null;
+  apellido?: string | null;
+  username?: string | null;
+}
+
+export const setCachedUserProfileSummary = (summary: UserProfileSummary): void => {
+  try {
+    sessionStorage.setItem(USER_PROFILE_CACHE_KEY, JSON.stringify(summary));
+    window.dispatchEvent(new CustomEvent(PROFILE_UPDATED_EVENT, { detail: summary }));
+  } catch {
+    // ignore storage errors
+  }
+};
+
+export const getCachedUserInitial = (): string => {
+  try {
+    const raw = sessionStorage.getItem(USER_PROFILE_CACHE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as UserProfileSummary;
+      const source = parsed.nombre?.trim() || parsed.apellido?.trim() || parsed.username?.trim();
+      if (source) return source.charAt(0).toUpperCase();
+    }
+  } catch {
+    // ignore storage errors
+  }
+
+  const tokenUser = getCurrentUserFromToken();
+  const source = tokenUser.nombre?.trim() || tokenUser.apellido?.trim() || tokenUser.username?.trim();
+  return source ? source.charAt(0).toUpperCase() : 'U';
+};
+
+export const requestNavigation = (page: string, data?: unknown): void => {
+  window.dispatchEvent(new CustomEvent(ATLAS_NAVIGATE_EVENT, { detail: { page, data } }));
 };

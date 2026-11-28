@@ -36,7 +36,7 @@ const CollapseIcon = ({ isCollapsed }: { isCollapsed: boolean }) => (
 export type SidebarItem = 'inicio' | 'listado' | 'tramites' | 'gestion' | 'historial';
 
 interface SidebarProps {
-  activeItem: SidebarItem;
+  activeItem?: SidebarItem | null;
   onNavigate?: (item: SidebarItem) => void;
 }
 
