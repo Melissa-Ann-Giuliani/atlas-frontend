@@ -63,6 +63,50 @@
   flex: 1.2;
 }
 
+.unit-admin-card {
+  flex: 0 1 auto;
+  min-height: 340px;
+  max-height: 480px;
+}
+
+.unit-admin-card-content {
+  justify-content: center;
+  align-items: center;
+  gap: 64px;
+  padding: 28px 36px;
+}
+
+.unit-admin-legend-section {
+  max-height: 280px;
+  overflow-y: auto;
+  padding-right: 12px;
+  max-width: 45%;
+}
+
+.unit-admin-legend-section::-webkit-scrollbar {
+  width: 6px;
+}
+
+.unit-admin-legend-section::-webkit-scrollbar-track {
+  background: rgba(123, 195, 60, 0.3);
+  border-radius: 4px;
+}
+
+.unit-admin-legend-section::-webkit-scrollbar-thumb {
+  background: var(--admin-primary-800, #2A4B2F);
+  border-radius: 4px;
+}
+
+.unit-admin-empty-legend {
+  margin: 0;
+  font-size: 16px;
+  color: #6b7280;
+}
+
+.unit-admin-chart-section {
+  max-height: 240px;
+}
+
 .card-header {
   background-color: var(--admin-primary-800, #2A4B2F);
   color: white;
@@ -129,10 +173,25 @@
   gap: 12px;
 }
 
+.legend-item--clickable {
+  cursor: pointer;
+  padding: 3px 8px;
+  margin: -3px -8px;
+  border-radius: 6px;
+  transition: background-color 0.15s ease;
+}
+
+.legend-item--clickable:hover,
+.legend-item--clickable:focus-visible {
+  background-color: rgba(42, 75, 47, 0.08);
+  outline: none;
+}
+
 .legend-color {
   width: 16px;
   height: 16px;
   border-radius: 4px;
+  flex-shrink: 0;
 }
 
 .legend-label {
@@ -152,23 +211,6 @@
 
 .legend-list.compact .legend-label {
   font-size: 12px;
-}
-
-
-
-.details-btn {
-  background-color: #333;
-  color: white;
-  border: none;
-  padding: 8px 16px;
-  border-radius: 6px;
-  font-size: 14px;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-}
-
-.details-btn:hover {
-  background-color: #444;
 }
 
 /* Sub Cards Container */
@@ -299,6 +341,10 @@
     max-height: 200px;
   }
 
+  .chart-section.unit-admin-chart-section {
+    max-height: 230px;
+  }
+
   .sub-card-header h3 {
     font-size: 28px;
   }
@@ -337,9 +383,8 @@
     max-height: 270px;
   }
 
-  .details-btn {
-    font-size: 16px;
-    padding: 10px 20px;
+  .chart-section.unit-admin-chart-section {
+    max-height: 270px;
   }
 }
 
@@ -372,9 +417,8 @@
     max-height: 280px;
   }
 
-  .details-btn {
-    font-size: 18px;
-    padding: 10px 20px;
+  .chart-section.unit-admin-chart-section {
+    max-height: 290px;
   }
 }
 
