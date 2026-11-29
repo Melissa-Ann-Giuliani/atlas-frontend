@@ -675,6 +675,88 @@
   color: var(--users-neutral-700, #515350);
 }
 
+/* Docente View Theme Overrides */
+.perfil-docente-theme .perfil-role-switcher {
+  border-color: var(--docente-primary-800, #0E2F67);
+}
+
+.perfil-docente-theme .perfil-role-tab {
+  color: var(--docente-primary-800, #0E2F67);
+}
+
+.perfil-docente-theme .perfil-role-tab:hover:not(.active) {
+  background-color: rgba(14, 47, 103, 0.08);
+}
+
+.perfil-docente-theme .perfil-role-tab.active {
+  background-color: var(--docente-primary-800, #0E2F67);
+  color: #FFFFFF;
+}
+
+.perfil-docente-theme .perfil-role-tab:focus-visible {
+  outline-color: var(--docente-primary-600, #1953B8);
+}
+
+.perfil-docente-theme .perfil-section-title {
+  border-bottom-color: var(--docente-primary-800, #0E2F67);
+}
+
+.perfil-docente-theme .perfil-contact-value {
+  color: var(--docente-primary-800, #0E2F67);
+}
+
+.perfil-docente-theme .perfil-stat-value {
+  color: var(--docente-primary-800, #0E2F67);
+}
+
+.perfil-docente-theme .perfil-action-row:hover {
+  background-color: rgba(14, 47, 103, 0.06);
+}
+
+.perfil-docente-theme .perfil-action-row:focus-visible,
+.perfil-docente-theme .perfil-edit-btn:focus-visible,
+.perfil-docente-theme .perfil-btn-primary:focus-visible,
+.perfil-docente-theme .perfil-btn-secondary:focus-visible,
+.perfil-docente-theme .perfil-btn-danger:focus-visible {
+  outline-color: var(--docente-primary-800, #0E2F67);
+}
+
+.perfil-docente-theme .perfil-dialog::backdrop {
+  background: rgba(9, 28, 63, 0.48);
+}
+
+.perfil-docente-theme .perfil-dialog-header {
+  background-color: var(--docente-primary-800, #0E2F67);
+}
+
+.perfil-docente-theme .perfil-dialog-close:focus-visible {
+  outline-color: var(--docente-tertiary-300, #7EBFDD);
+}
+
+.perfil-docente-theme .perfil-form-field input:focus-visible,
+.perfil-docente-theme .perfil-form-field textarea:focus-visible {
+  outline-color: var(--docente-primary-700, #144291);
+  border-color: var(--docente-primary-700, #144291);
+}
+
+.perfil-docente-theme .perfil-btn-primary {
+  background-color: var(--docente-primary-800, #0E2F67);
+}
+
+.perfil-docente-theme .perfil-btn-primary:hover:not(:disabled) {
+  background-color: var(--docente-primary-900, #091C3F);
+}
+
+.perfil-docente-theme .perfil-session-icon {
+  background-color: var(--docente-primary-50, #E9F0FC);
+  color: var(--docente-primary-800, #0E2F67);
+}
+
+.perfil-docente-theme .perfil-session-pill {
+  background-color: var(--docente-primary-100, #C0D4F6);
+  color: var(--docente-primary-800, #0E2F67);
+}
+
 /* Responsive adjustments */
 @media (max-width: 1024px) {
   .perfil-content-area {

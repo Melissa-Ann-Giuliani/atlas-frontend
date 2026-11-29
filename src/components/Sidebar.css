@@ -4,8 +4,16 @@
   color: white;
   display: flex;
   flex-direction: column;
-  transition: width 0.3s ease;
+  transition: width 0.3s ease, background-color 0.2s ease;
   z-index: 10;
+}
+
+.sidebar--docente {
+  background-color: var(--docente-primary-800, #0E2F67);
+}
+
+.sidebar--docente .nav-item.active {
+  background-color: var(--docente-tertiary-600, #2C7FA5);
 }
 
 .sidebar.collapsed {

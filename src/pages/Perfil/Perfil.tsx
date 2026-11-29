@@ -70,6 +70,8 @@ interface DocenteProfileData {
   legajo?: number | string;
   cargosCount: number;
   horasTotales: number;
+  materiasCount: number;
+  proyectosCount: number;
   licenciasCount: number;
   actividades: DocenteActividad[];
 }
@@ -668,10 +670,52 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
             const licArr: unknown[] = Array.isArray(docData.licenciasActuales)
               ? docData.licenciasActuales
               : [];
-            const horasTotales = actArr.reduce(
+            const horasFromActividades = actArr.reduce(
               (acc, item) => acc + (Number(item.funcionHoras) || 0),
               0
             );
+            const horasFromCargos = cargosArr.reduce<number>((acc, rawCargoItem) => {
+              const cargoObj = asRecord(rawCargoItem);
+              if (!cargoObj) return acc;
+              const estadoNorm = normalizeText(getStr(cargoObj.estado));
+              if (estadoNorm.includes('baja') || estadoNorm.includes('inactiv')) return acc;
+              return acc + (Number(cargoObj.horasOcupadas) || 0);
+            }, 0);
+            const horasTotales =
+              horasFromActividades > 0 ? horasFromActividades : horasFromCargos;
+
+            const isProyectoActividad = (act: DocenteActividad): boolean => {
+              const fn = normalizeText(act.funcionNombre || '');
+              return (
+                fn.includes('investigaci') ||
+                fn.includes('extensi') ||
+                fn.includes('proyecto')
+              );
+            };
+
+            const materiaKeys = new Set<string>();
+            const proyectoKeys = new Set<string>();
+            actArr.forEach((act) => {
+              const key =
+                act.materiaId != null
+                  ? `id:${act.materiaId}`
+                  : act.materiaNombre
+                    ? `name:${normalizeText(act.materiaNombre)}`
+                    : '';
+              if (isProyectoActividad(act)) {
+                proyectoKeys.add(key || `fn:${act.funcionId}-${act.cargoId}`);
+              } else if (key) {
+                materiaKeys.add(key);
+              }
+            });
+
+            const explicitProyectos = Array.isArray(docData.proyectosActivos)
+              ? docData.proyectosActivos.length
+              : Array.isArray(docData.proyectos)
+                ? docData.proyectos.length
+                : null;
+            const proyectosCount =
+              explicitProyectos !== null ? explicitProyectos : proyectoKeys.size;
 
             setDocenteProfile({
               usuarioId: resolvedId as number,
@@ -687,6 +731,8 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
                     : undefined,
               cargosCount: cargosArr.length,
               horasTotales,
+              materiasCount: materiaKeys.size,
+              proyectosCount,
               licenciasCount: licArr.length,
               actividades: actArr,
             });
@@ -1199,11 +1245,20 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
   const showingDocenteView = showRoleSwitcher && viewMode === 'docente';
 
   return (
-    <div className="dashboard-layout">
-      <Topbar onLogout={onLogout} onNavigate={onNavigate} isProfileActive />
+    <div className={`dashboard-layout ${showingDocenteView ? 'perfil-docente-theme' : ''}`}>
+      <Topbar
+        onLogout={onLogout}
+        onNavigate={onNavigate}
+        isProfileActive
+        theme={showingDocenteView ? 'docente' : 'admin'}
+      />
 
       <div className="dashboard-body">
-        <Sidebar activeItem={null} onNavigate={onNavigate} />
+        <Sidebar
+          activeItem={null}
+          onNavigate={onNavigate}
+          mode={showingDocenteView ? 'docente' : 'admin'}
+        />
 
         <main className="main-content">
           <div className="content-area perfil-content-area">
@@ -1312,14 +1367,8 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
                       </div>
 
                       <div className="perfil-contact-item">
-                        <dt className="perfil-contact-label">
-                          {showingDocenteView ? 'N° LEGAJO' : 'CARGO'}
-                        </dt>
-                        <dd className="perfil-contact-value">
-                          {showingDocenteView
-                            ? docenteProfile?.legajo || 'No registrado'
-                            : cargoFieldValue}
-                        </dd>
+                        <dt className="perfil-contact-label">CARGO</dt>
+                        <dd className="perfil-contact-value">{cargoFieldValue}</dd>
                       </div>
 
                       <div className="perfil-contact-item">
@@ -1333,92 +1382,66 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
                         <dt className="perfil-contact-label">{unitFieldLabel}</dt>
                         <dd className="perfil-contact-value">{unitFieldValue}</dd>
                       </div>
-
-                      {showingDocenteView && docenteProfile?.dni && (
-                        <div className="perfil-contact-item">
-                          <dt className="perfil-contact-label">DNI</dt>
-                          <dd className="perfil-contact-value">{docenteProfile.dni}</dd>
-                        </div>
-                      )}
                     </dl>
                   </section>
 
-                  {/* Actividades recientes (Admin view) / Actividades actuales (Docente view) */}
-                  <section className="perfil-card perfil-section-card">
-                    <div className="perfil-section-header">
-                      <h2 className="perfil-section-title">
-                        {showingDocenteView ? 'Actividades docentes actuales' : 'Actividades recientes'}
-                      </h2>
-                    </div>
+                  {/* Actividades recientes (Admin view only) */}
+                  {!showingDocenteView && (
+                    <section className="perfil-card perfil-section-card">
+                      <div className="perfil-section-header">
+                        <h2 className="perfil-section-title">Actividades recientes</h2>
+                      </div>
 
-                    {showingDocenteView ? (
-                      docenteProfile && docenteProfile.actividades.length > 0 ? (
+                      {isLoadingActivities ? (
+                        <p className="perfil-empty-text">Cargando actividades recientes...</p>
+                      ) : actividades.length > 0 ? (
                         <ul className="perfil-activity-list">
-                          {docenteProfile.actividades.map((act, idx) => (
-                            <li key={`${act.funcionId}-${idx}`} className="perfil-activity-row">
+                          {actividades.map((act) => (
+                            <li key={act.id} className="perfil-activity-row">
                               <span className="perfil-activity-desc">
-                                {act.funcionNombre} en <strong>{act.materiaNombre}</strong>
+                                {act.prefix}
+                                {act.highlight && <strong>{act.highlight}</strong>}
                               </span>
-                              <span className="perfil-activity-time">{act.funcionHoras} hs</span>
+                              <span className="perfil-activity-time">{act.timestamp}</span>
                             </li>
                           ))}
                         </ul>
                       ) : (
                         <p className="perfil-empty-text">
-                          No hay actividades docentes vinculadas a esta cuenta.
+                          No se registran actividades recientes para este usuario.
                         </p>
-                      )
-                    ) : isLoadingActivities ? (
-                      <p className="perfil-empty-text">Cargando actividades recientes...</p>
-                    ) : actividades.length > 0 ? (
-                      <ul className="perfil-activity-list">
-                        {actividades.map((act) => (
-                          <li key={act.id} className="perfil-activity-row">
-                            <span className="perfil-activity-desc">
-                              {act.prefix}
-                              {act.highlight && <strong>{act.highlight}</strong>}
-                            </span>
-                            <span className="perfil-activity-time">{act.timestamp}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="perfil-empty-text">
-                        No se registran actividades recientes para este usuario.
-                      </p>
-                    )}
-                  </section>
+                      )}
+                    </section>
+                  )}
                 </div>
 
                 {/* Right Column */}
                 <div className="perfil-col-right">
-                  {/* Resumen de gestión / Resumen docente */}
+                  {/* Resumen de gestión */}
                   <section className="perfil-card perfil-section-card">
                     <div className="perfil-section-header">
-                      <h2 className="perfil-section-title">
-                        {showingDocenteView ? 'Resumen docente' : 'Resumen de gestión'}
-                      </h2>
+                      <h2 className="perfil-section-title">Resumen de gestión</h2>
                     </div>
 
                     {showingDocenteView ? (
                       <div className="perfil-stats-grid">
                         <div className="perfil-stat-tile">
                           <span className="perfil-stat-value">
-                            {docenteProfile ? docenteProfile.cargosCount : '—'}
-                          </span>
-                          <span className="perfil-stat-label">Cargos activos</span>
-                        </div>
-                        <div className="perfil-stat-tile">
-                          <span className="perfil-stat-value">
                             {docenteProfile ? docenteProfile.horasTotales : '—'}
                           </span>
-                          <span className="perfil-stat-label">Horas asignadas</span>
+                          <span className="perfil-stat-label">Horas totales</span>
                         </div>
                         <div className="perfil-stat-tile">
                           <span className="perfil-stat-value">
-                            {docenteProfile ? docenteProfile.licenciasCount : '—'}
+                            {docenteProfile ? docenteProfile.materiasCount : '—'}
                           </span>
-                          <span className="perfil-stat-label">Licencias vigentes</span>
+                          <span className="perfil-stat-label">Materias a cargo</span>
+                        </div>
+                        <div className="perfil-stat-tile">
+                          <span className="perfil-stat-value">
+                            {docenteProfile ? docenteProfile.proyectosCount : '—'}
+                          </span>
+                          <span className="perfil-stat-label">Proyectos activos</span>
                         </div>
                       </div>
                     ) : (
@@ -1467,90 +1490,47 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
                     )}
                   </section>
 
-                  {/* Accesos Rápidos */}
-                  <section className="perfil-card perfil-section-card">
-                    <div className="perfil-section-header">
-                      <h2 className="perfil-section-title">Accesos Rápidos</h2>
-                    </div>
+                  {/* Accesos Rápidos (Admin view only) */}
+                  {!showingDocenteView && (
+                    <section className="perfil-card perfil-section-card">
+                      <div className="perfil-section-header">
+                        <h2 className="perfil-section-title">Accesos Rápidos</h2>
+                      </div>
 
-                    <ul className="perfil-action-list">
-                      {showingDocenteView ? (
-                        <>
-                          {docenteProfile && (
-                            <li>
-                              <button
-                                type="button"
-                                className="perfil-action-row"
-                                onClick={() =>
-                                  onNavigate?.('docente_detalle', {
-                                    usuarioId: docenteProfile.usuarioId,
-                                    nombre: profile.nombre,
-                                    apellido: profile.apellido,
-                                  })
-                                }
-                              >
-                                <span>Ver mi ficha docente</span>
-                                <FiChevronRight className="perfil-action-chevron" aria-hidden="true" />
-                              </button>
-                            </li>
-                          )}
-                          <li>
-                            <button
-                              type="button"
-                              className="perfil-action-row"
-                              onClick={handleNavigateMyHistory}
-                            >
-                              <span>Historial de mis acciones</span>
-                              <FiChevronRight className="perfil-action-chevron" aria-hidden="true" />
-                            </button>
-                          </li>
-                          <li>
-                            <button
-                              type="button"
-                              className="perfil-action-row"
-                              onClick={() => onNavigate?.('inicio')}
-                            >
-                              <span>Ir al tablero de Inicio</span>
-                              <FiChevronRight className="perfil-action-chevron" aria-hidden="true" />
-                            </button>
-                          </li>
-                        </>
-                      ) : (
-                        <>
-                          <li>
-                            <button
-                              type="button"
-                              className="perfil-action-row"
-                              onClick={() => onNavigate?.('vencimientos')}
-                            >
-                              <span>Trámites pendientes</span>
-                              <FiChevronRight className="perfil-action-chevron" aria-hidden="true" />
-                            </button>
-                          </li>
-                          <li>
-                            <button
-                              type="button"
-                              className="perfil-action-row"
-                              onClick={handleNavigateMyHistory}
-                            >
-                              <span>Historial de mis acciones</span>
-                              <FiChevronRight className="perfil-action-chevron" aria-hidden="true" />
-                            </button>
-                          </li>
-                          <li>
-                            <button
-                              type="button"
-                              className="perfil-action-row"
-                              onClick={() => onNavigate?.('listado', { tab: 'docentes' })}
-                            >
-                              <span>Docentes a cargo</span>
-                              <FiChevronRight className="perfil-action-chevron" aria-hidden="true" />
-                            </button>
-                          </li>
-                        </>
-                      )}
-                    </ul>
-                  </section>
+                      <ul className="perfil-action-list">
+                        <li>
+                          <button
+                            type="button"
+                            className="perfil-action-row"
+                            onClick={() => onNavigate?.('vencimientos')}
+                          >
+                            <span>Trámites pendientes</span>
+                            <FiChevronRight className="perfil-action-chevron" aria-hidden="true" />
+                          </button>
+                        </li>
+                        <li>
+                          <button
+                            type="button"
+                            className="perfil-action-row"
+                            onClick={handleNavigateMyHistory}
+                          >
+                            <span>Historial de mis acciones</span>
+                            <FiChevronRight className="perfil-action-chevron" aria-hidden="true" />
+                          </button>
+                        </li>
+                        <li>
+                          <button
+                            type="button"
+                            className="perfil-action-row"
+                            onClick={() => onNavigate?.('listado', { tab: 'docentes' })}
+                          >
+                            <span>Docentes a cargo</span>
+                            <FiChevronRight className="perfil-action-chevron" aria-hidden="true" />
+                          </button>
+                        </li>
+                      </ul>
+                    </section>
+                  )}
 
                   {/* Seguridad y Cuenta */}
                   <section className="perfil-card perfil-section-card">

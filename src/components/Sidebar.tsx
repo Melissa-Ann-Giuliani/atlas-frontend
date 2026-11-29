@@ -34,13 +34,15 @@ const CollapseIcon = ({ isCollapsed }: { isCollapsed: boolean }) => (
 );
 
 export type SidebarItem = 'inicio' | 'listado' | 'tramites' | 'gestion' | 'historial';
+export type SidebarMode = 'admin' | 'docente';
 
 interface SidebarProps {
   activeItem?: SidebarItem | null;
   onNavigate?: (item: SidebarItem) => void;
+  mode?: SidebarMode;
 }
 
-export default function Sidebar({ activeItem, onNavigate }: SidebarProps) {
+export default function Sidebar({ activeItem, onNavigate, mode = 'admin' }: SidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
 
   const handleNavClick = (e: React.MouseEvent, item: SidebarItem) => {
@@ -50,30 +52,53 @@ export default function Sidebar({ activeItem, onNavigate }: SidebarProps) {
     }
   };
 
+  const handleInactiveDocenteClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+  };
+
   return (
-    <aside className={`sidebar ${isCollapsed ? 'collapsed' : ''}`}>
+    <aside className={`sidebar ${mode === 'docente' ? 'sidebar--docente' : ''} ${isCollapsed ? 'collapsed' : ''}`}>
 
       <nav className="sidebar-nav">
-        <a href="/inicio" className={`nav-item ${activeItem === 'inicio' ? 'active' : ''}`} onClick={(e) => handleNavClick(e, 'inicio')}>
-          <HomeIcon />
-          <span>Inicio</span>
-        </a>
-        <a href="/listado" className={`nav-item ${activeItem === 'listado' ? 'active' : ''}`} onClick={(e) => handleNavClick(e, 'listado')}>
-          <ListIcon />
-          <span>Listado</span>
-        </a>
-        <a href="/tramites" className={`nav-item ${activeItem === 'tramites' ? 'active' : ''}`} onClick={(e) => handleNavClick(e, 'tramites')}>
-          <DocsIcon />
-          <span>Trámites</span>
-        </a>
-        <a href="/gestion" className={`nav-item ${activeItem === 'gestion' ? 'active' : ''}`} onClick={(e) => handleNavClick(e, 'gestion')}>
-          <SettingsIcon />
-          <span>Gestión</span>
-        </a>
-        <a href="/historial" className={`nav-item ${activeItem === 'historial' ? 'active' : ''}`} onClick={(e) => handleNavClick(e, 'historial')}>
-          <HistoryIcon />
-          <span>Historial</span>
-        </a>
+        {mode === 'docente' ? (
+          <>
+            <a href="#docente-inicio" className="nav-item" onClick={handleInactiveDocenteClick}>
+              <HomeIcon />
+              <span>Inicio</span>
+            </a>
+            <a href="#docente-licencias" className="nav-item" onClick={handleInactiveDocenteClick}>
+              <DocsIcon />
+              <span>Licencias</span>
+            </a>
+            <a href="#docente-historial" className="nav-item" onClick={handleInactiveDocenteClick}>
+              <HistoryIcon />
+              <span>Historial</span>
+            </a>
+          </>
+        ) : (
+          <>
+            <a href="/inicio" className={`nav-item ${activeItem === 'inicio' ? 'active' : ''}`} onClick={(e) => handleNavClick(e, 'inicio')}>
+              <HomeIcon />
+              <span>Inicio</span>
+            </a>
+            <a href="/listado" className={`nav-item ${activeItem === 'listado' ? 'active' : ''}`} onClick={(e) => handleNavClick(e, 'listado')}>
+              <ListIcon />
+              <span>Listado</span>
+            </a>
+            <a href="/tramites" className={`nav-item ${activeItem === 'tramites' ? 'active' : ''}`} onClick={(e) => handleNavClick(e, 'tramites')}>
+              <DocsIcon />
+              <span>Trámites</span>
+            </a>
+            <a href="/gestion" className={`nav-item ${activeItem === 'gestion' ? 'active' : ''}`} onClick={(e) => handleNavClick(e, 'gestion')}>
+              <SettingsIcon />
+              <span>Gestión</span>
+            </a>
+            <a href="/historial" className={`nav-item ${activeItem === 'historial' ? 'active' : ''}`} onClick={(e) => handleNavClick(e, 'historial')}>
+              <HistoryIcon />
+              <span>Historial</span>
+            </a>
+          </>
+        )}
       </nav>
 
       <div className="sidebar-collapse">

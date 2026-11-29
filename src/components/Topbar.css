@@ -5,6 +5,20 @@
   justify-content: space-between;
   align-items: center;
   padding: 0 24px;
+  transition: background-color 0.2s ease;
+}
+
+.topbar--docente {
+  background-color: var(--docente-primary-900, #091C3F);
+}
+
+.topbar--docente .icon-btn:focus-visible,
+.topbar--docente .user-avatar:focus-visible {
+  outline-color: var(--docente-tertiary-300, #7EBFDD);
+}
+
+.topbar--docente .user-avatar.active {
+  border-color: var(--docente-tertiary-200, #A2D1E6);
 }
 
 .topbar-actions {

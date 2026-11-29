@@ -24,9 +24,15 @@ interface TopbarProps {
   onLogout?: () => void;
   onNavigate?: (page: 'perfil') => void;
   isProfileActive?: boolean;
+  theme?: 'admin' | 'docente';
 }
 
-export default function Topbar({ onLogout, onNavigate, isProfileActive = false }: TopbarProps) {
+export default function Topbar({
+  onLogout,
+  onNavigate,
+  isProfileActive = false,
+  theme = 'admin',
+}: TopbarProps) {
   const [isDark, setIsDark] = useState(false);
   const [userInitial, setUserInitial] = useState<string>(() => getCachedUserInitial());
 
@@ -76,7 +82,7 @@ export default function Topbar({ onLogout, onNavigate, isProfileActive = false }
   };
 
   return (
-    <header className="topbar">
+    <header className={`topbar ${theme === 'docente' ? 'topbar--docente' : ''}`}>
       <div className="topbar-brand">
         <div className="logo-icon" aria-hidden="true">
           <div className="logo-quadrant yellow">F</div>
