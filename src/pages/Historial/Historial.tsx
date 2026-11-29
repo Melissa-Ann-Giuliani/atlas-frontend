@@ -50,6 +50,7 @@ interface SortConfig {
 interface HistorialProps {
   onLogout?: () => void;
   onNavigate?: (page: any, data?: any) => void;
+  initialResponsable?: { id: string; label: string } | null;
 }
 
 const calculateRowsPerPage = (height: number): number => {
@@ -82,14 +83,18 @@ const OPERACION_OPTIONS: FilterOption[] = [
   { id: 'BAJA', label: 'Baja' }
 ];
 
-export default function Historial({ onLogout, onNavigate }: HistorialProps) {
+export default function Historial({ onLogout, onNavigate, initialResponsable = null }: HistorialProps) {
   const [activeTab, setActiveTab] = useState<HistorialTab>('cambios');
-  const [appliedFilters, setAppliedFilters] = useState<string[]>([]);
+  const [appliedFilters, setAppliedFilters] = useState<string[]>(() =>
+    initialResponsable ? [`Responsable: ${initialResponsable.label}`] : []
+  );
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
   const [fechaDesde, setFechaDesde] = useState('');
   const [fechaHasta, setFechaHasta] = useState('');
-  const [responsablesOptions, setResponsablesOptions] = useState<FilterOption[]>([]);
+  const [responsablesOptions, setResponsablesOptions] = useState<FilterOption[]>(() =>
+    initialResponsable ? [initialResponsable] : []
+  );
   const [unidadesOptions, setUnidadesOptions] = useState<FilterOption[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -148,16 +153,31 @@ export default function Historial({ onLogout, onNavigate }: HistorialProps) {
         if (response.ok) {
           const data = await response.json();
           const list = Array.isArray(data?.content) ? data.content : Array.isArray(data) ? data : [];
-          setResponsablesOptions(
-            list.map((u: any) => {
-              const id = (u.id ?? u.usuarioId)?.toString() || '';
-              const fullName =
-                u.apellido && u.nombre
-                  ? `${u.apellido}, ${u.nombre}`
-                  : u.nombre || u.apellido || u.username || `Usuario #${id}`;
-              return { id, label: fullName };
-            })
-          );
+          const mapped: FilterOption[] = list.map((u: any) => {
+            const id = (u.id ?? u.usuarioId)?.toString() || '';
+            const fullName =
+              u.apellido && u.nombre
+                ? `${u.apellido}, ${u.nombre}`
+                : u.nombre || u.apellido || u.username || `Usuario #${id}`;
+            return { id, label: fullName };
+          });
+          if (initialResponsable) {
+            const existing = mapped.find((opt) => opt.id === initialResponsable.id);
+            if (existing) {
+              if (existing.label !== initialResponsable.label) {
+                setAppliedFilters((prev) =>
+                  prev.map((f) =>
+                    f === `Responsable: ${initialResponsable.label}`
+                      ? `Responsable: ${existing.label}`
+                      : f
+                  )
+                );
+              }
+            } else {
+              mapped.unshift(initialResponsable);
+            }
+          }
+          setResponsablesOptions(mapped);
         }
       } catch (err) {
         console.error('Error fetching usuarios for filter:', err);
@@ -165,7 +185,7 @@ export default function Historial({ onLogout, onNavigate }: HistorialProps) {
     };
 
     fetchResponsables();
-  }, [onLogout]);
+  }, [onLogout, initialResponsable]);
 
   useEffect(() => {
     if (!canFilterByUnidad) {

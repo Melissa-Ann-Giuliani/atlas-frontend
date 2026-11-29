@@ -5,6 +5,20 @@
   justify-content: space-between;
   align-items: center;
   padding: 0 24px;
+  transition: background-color 0.2s ease;
+}
+
+.topbar--docente {
+  background-color: var(--docente-primary-900, #091C3F);
+}
+
+.topbar--docente .icon-btn:focus-visible,
+.topbar--docente .user-avatar:focus-visible {
+  outline-color: var(--docente-tertiary-300, #7EBFDD);
+}
+
+.topbar--docente .user-avatar.active {
+  border-color: var(--docente-tertiary-200, #A2D1E6);
 }
 
 .topbar-actions {
@@ -30,17 +44,42 @@
   background-color: rgba(255, 255, 255, 0.1);
 }
 
+.icon-btn:focus-visible {
+  outline: 2px solid var(--admin-tertiary-300, #ABD982);
+  outline-offset: 2px;
+}
+
 .user-avatar {
-  width: 32px;
-  height: 32px;
-  background-color: var(--admin-tertiary-500, #7BC33C);
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  background-color: #0D8A3E;
   color: white;
+  border: 2px solid transparent;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: bold;
+  font-weight: 600;
   font-size: 16px;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.user-avatar:hover {
+  background-color: #10a34a;
+  transform: scale(1.05);
+}
+
+.user-avatar.active {
+  border-color: var(--admin-tertiary-200, #C2E3A5);
+}
+
+.user-avatar:focus-visible {
+  outline: 2px solid var(--admin-tertiary-300, #ABD982);
+  outline-offset: 2px;
 }
 
 .topbar-brand {
