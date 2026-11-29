@@ -141,6 +141,20 @@ export const isUnitAdmin = (): boolean => {
   );
 };
 
+export const isAuditor = (): boolean => {
+  const role = getUserRole();
+  if (!role) return false;
+  const upper = role.toUpperCase().trim();
+  return upper === 'AUDITOR' || upper === 'ROLE_AUDITOR';
+};
+
+export const isDocente = (): boolean => {
+  const role = getUserRole();
+  if (!role) return false;
+  const upper = role.toUpperCase().trim();
+  return upper === 'DOCENTE' || upper === 'ROLE_DOCENTE';
+};
+
 export interface UserUnitInfo {
   unidadId: number | null;
   unidadNombre: string | null;

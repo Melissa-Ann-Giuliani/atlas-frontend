@@ -42,8 +42,28 @@ interface SidebarProps {
   mode?: SidebarMode;
 }
 
+const SIDEBAR_COLLAPSED_STORAGE_KEY = 'atlas_sidebar_collapsed';
+
 export default function Sidebar({ activeItem, onNavigate, mode = 'admin' }: SidebarProps) {
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const handleToggleCollapse = () => {
+    setIsCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, String(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
 
   const handleNavClick = (e: React.MouseEvent, item: SidebarItem) => {
     e.preventDefault();
@@ -62,38 +82,38 @@ export default function Sidebar({ activeItem, onNavigate, mode = 'admin' }: Side
       <nav className="sidebar-nav">
         {mode === 'docente' ? (
           <>
-            <a href="#docente-inicio" className="nav-item" onClick={handleInactiveDocenteClick}>
+            <a href="#docente-inicio" className="nav-item" title={isCollapsed ? 'Inicio' : undefined} aria-label="Inicio" onClick={handleInactiveDocenteClick}>
               <HomeIcon />
               <span>Inicio</span>
             </a>
-            <a href="#docente-licencias" className="nav-item" onClick={handleInactiveDocenteClick}>
+            <a href="#docente-licencias" className="nav-item" title={isCollapsed ? 'Licencias' : undefined} aria-label="Licencias" onClick={handleInactiveDocenteClick}>
               <DocsIcon />
               <span>Licencias</span>
             </a>
-            <a href="#docente-historial" className="nav-item" onClick={handleInactiveDocenteClick}>
+            <a href="#docente-historial" className="nav-item" title={isCollapsed ? 'Historial' : undefined} aria-label="Historial" onClick={handleInactiveDocenteClick}>
               <HistoryIcon />
               <span>Historial</span>
             </a>
           </>
         ) : (
           <>
-            <a href="/inicio" className={`nav-item ${activeItem === 'inicio' ? 'active' : ''}`} onClick={(e) => handleNavClick(e, 'inicio')}>
+            <a href="/inicio" className={`nav-item ${activeItem === 'inicio' ? 'active' : ''}`} title={isCollapsed ? 'Inicio' : undefined} aria-label="Inicio" onClick={(e) => handleNavClick(e, 'inicio')}>
               <HomeIcon />
               <span>Inicio</span>
             </a>
-            <a href="/listado" className={`nav-item ${activeItem === 'listado' ? 'active' : ''}`} onClick={(e) => handleNavClick(e, 'listado')}>
+            <a href="/listado" className={`nav-item ${activeItem === 'listado' ? 'active' : ''}`} title={isCollapsed ? 'Listado' : undefined} aria-label="Listado" onClick={(e) => handleNavClick(e, 'listado')}>
               <ListIcon />
               <span>Listado</span>
             </a>
-            <a href="/tramites" className={`nav-item ${activeItem === 'tramites' ? 'active' : ''}`} onClick={(e) => handleNavClick(e, 'tramites')}>
+            <a href="/tramites" className={`nav-item ${activeItem === 'tramites' ? 'active' : ''}`} title={isCollapsed ? 'Trámites' : undefined} aria-label="Trámites" onClick={(e) => handleNavClick(e, 'tramites')}>
               <DocsIcon />
               <span>Trámites</span>
             </a>
-            <a href="/gestion" className={`nav-item ${activeItem === 'gestion' ? 'active' : ''}`} onClick={(e) => handleNavClick(e, 'gestion')}>
+            <a href="/gestion" className={`nav-item ${activeItem === 'gestion' ? 'active' : ''}`} title={isCollapsed ? 'Gestión' : undefined} aria-label="Gestión" onClick={(e) => handleNavClick(e, 'gestion')}>
               <SettingsIcon />
               <span>Gestión</span>
             </a>
-            <a href="/historial" className={`nav-item ${activeItem === 'historial' ? 'active' : ''}`} onClick={(e) => handleNavClick(e, 'historial')}>
+            <a href="/historial" className={`nav-item ${activeItem === 'historial' ? 'active' : ''}`} title={isCollapsed ? 'Historial' : undefined} aria-label="Historial" onClick={(e) => handleNavClick(e, 'historial')}>
               <HistoryIcon />
               <span>Historial</span>
             </a>
@@ -102,13 +122,19 @@ export default function Sidebar({ activeItem, onNavigate, mode = 'admin' }: Side
       </nav>
 
       <div className="sidebar-collapse">
-        <button className="collapse-btn" onClick={() => setIsCollapsed(!isCollapsed)}>
+        <button
+          type="button"
+          className="collapse-btn"
+          onClick={handleToggleCollapse}
+          title={isCollapsed ? 'Expandir menú' : 'Contraer menú'}
+          aria-label={isCollapsed ? 'Expandir menú' : 'Contraer menú'}
+        >
           <CollapseIcon isCollapsed={isCollapsed} />
         </button>
       </div>
 
       <div className="sidebar-footer">
-        <button className="help-btn">
+        <button type="button" className="help-btn" title={isCollapsed ? 'Ayuda' : undefined} aria-label="Ayuda">
           <HelpIcon />
           <span>Ayuda</span>
         </button>

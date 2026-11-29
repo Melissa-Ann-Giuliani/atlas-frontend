@@ -6,6 +6,8 @@ import Topbar from '../../components/Topbar';
 import {
   getCurrentUserFromToken,
   getUserUnitInfo,
+  isAuditor,
+  isDocente,
   isGlobalAdmin,
   isUnitAdmin,
   setCachedUserProfileSummary,
@@ -367,7 +369,11 @@ function NativeModalDialog({
 export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
   const userIsGlobalAdmin = useMemo(() => isGlobalAdmin(), []);
   const userIsUnitAdmin = useMemo(() => isUnitAdmin(), []);
+  const userIsAuditor = useMemo(() => isAuditor(), []);
+  const userIsDocente = useMemo(() => isDocente(), []);
   const showRoleSwitcher = userIsUnitAdmin && !userIsGlobalAdmin;
+  // RF-31: solo ADMIN_GLOBAL y ADMIN_UNIDAD pueden editar su propio perfil; DOCENTE y AUDITOR son solo lectura
+  const canEditProfile = userIsGlobalAdmin || userIsUnitAdmin;
 
   const tokenUser = useMemo(() => getCurrentUserFromToken(), []);
   const tokenUnit = useMemo(() => getUserUnitInfo(), []);
@@ -561,35 +567,41 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
           userIsUnitAdmin || userIsGlobalAdmin
             ? fetch(`${apiUrl}/api/unidades`, { headers, signal: controller.signal }).catch(() => null)
             : Promise.resolve(null),
-          fetch(`${apiUrl}/api/docentes?estado=Activo&page=0&size=1`, {
-            headers,
-            signal: controller.signal,
-          }).catch(() => null),
-          fetch(`${apiUrl}/api/designaciones/vencimientos/resumen`, {
-            headers,
-            signal: controller.signal,
-          }).catch(() => null),
-          !userIsGlobalAdmin
+          !userIsDocente
+            ? fetch(`${apiUrl}/api/docentes?estado=Activo&page=0&size=1`, {
+                headers,
+                signal: controller.signal,
+              }).catch(() => null)
+            : Promise.resolve(null),
+          !userIsDocente
+            ? fetch(`${apiUrl}/api/designaciones/vencimientos/resumen`, {
+                headers,
+                signal: controller.signal,
+              }).catch(() => null)
+            : Promise.resolve(null),
+          !userIsGlobalAdmin && !userIsDocente
             ? fetch(`${apiUrl}/api/materias?size=1000`, {
                 headers,
                 signal: controller.signal,
               }).catch(() => null)
             : Promise.resolve(null),
-          userIsUnitAdmin && resolvedId !== null
+          (userIsUnitAdmin || userIsDocente) && resolvedId !== null
             ? fetch(`${apiUrl}/api/docentes/${resolvedId}`, {
                 headers,
                 signal: controller.signal,
               }).catch(() => null)
             : Promise.resolve(null),
-          resolvedId !== null
-            ? fetch(`${apiUrl}/api/cambios?usuarioId=${resolvedId}&page=0&size=5`, {
-                headers,
-                signal: controller.signal,
-              }).catch(() => null)
-            : fetch(`${apiUrl}/api/cambios?page=0&size=20`, {
-                headers,
-                signal: controller.signal,
-              }).catch(() => null),
+          !userIsDocente
+            ? resolvedId !== null
+              ? fetch(`${apiUrl}/api/cambios?usuarioId=${resolvedId}&page=0&size=5`, {
+                  headers,
+                  signal: controller.signal,
+                }).catch(() => null)
+              : fetch(`${apiUrl}/api/cambios?page=0&size=20`, {
+                  headers,
+                  signal: controller.signal,
+                }).catch(() => null)
+            : Promise.resolve(null),
         ]);
 
         if (controller.signal.aborted) return;
@@ -905,7 +917,7 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
 
     loadProfileAndStats();
     return () => controller.abort();
-  }, [onLogout, tokenUser, tokenUnit, userIsGlobalAdmin, userIsUnitAdmin]);
+  }, [onLogout, tokenUser, tokenUnit, userIsGlobalAdmin, userIsUnitAdmin, userIsDocente]);
 
   const fullName = useMemo(() => {
     const combined = `${profile.nombre} ${profile.apellido}`.trim();
@@ -950,13 +962,26 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
       return `Administrador de Unidad - ${unitFullLabel}${desdeSuffix}`;
     }
 
+    if (userIsAuditor) {
+      const scopePart = profile.cargo ? ` - ${profile.cargo}` : '';
+      return `Auditor${scopePart}${desdeSuffix}`;
+    }
+
+    if (userIsDocente) {
+      const unitPart = profile.unidadNombre ? ` - ${unitFullLabel}` : '';
+      return `Docente${unitPart}${desdeSuffix}`;
+    }
+
     const roleText = formatDisplayCargo(tokenUser.rol) || 'Usuario';
     return `${roleText}${desdeSuffix}`;
   }, [
     profile.fechaIngreso,
     profile.cargo,
+    profile.unidadNombre,
     userIsGlobalAdmin,
     userIsUnitAdmin,
+    userIsAuditor,
+    userIsDocente,
     unitFullLabel,
     tokenUser.rol,
   ]);
@@ -977,7 +1002,11 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
     const tipo = profile.tipoUnidadNombre.trim();
 
     if (!cargo) {
-      return userIsGlobalAdmin ? 'Administrador Global' : 'Administrador de Unidad';
+      if (userIsGlobalAdmin) return 'Administrador Global';
+      if (userIsUnitAdmin) return 'Administrador de Unidad';
+      if (userIsAuditor) return 'Auditor';
+      if (userIsDocente) return 'Docente';
+      return formatDisplayCargo(tokenUser.rol) || 'Usuario';
     }
 
     if (userIsUnitAdmin && tipo && !normalizeText(cargo).includes(normalizeText(tipo))) {
@@ -985,7 +1014,15 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
     }
 
     return cargo;
-  }, [profile.cargo, profile.tipoUnidadNombre, userIsGlobalAdmin, userIsUnitAdmin]);
+  }, [
+    profile.cargo,
+    profile.tipoUnidadNombre,
+    userIsGlobalAdmin,
+    userIsUnitAdmin,
+    userIsAuditor,
+    userIsDocente,
+    tokenUser.rol,
+  ]);
 
   const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
     if (!showRoleSwitcher) return;
@@ -1006,6 +1043,7 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
   };
 
   const openEditModal = () => {
+    if (!canEditProfile) return;
     setEditNombre(profile.nombre);
     setEditApellido(profile.apellido);
     setEditEmail(profile.emailInstitucional);
@@ -1024,6 +1062,7 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
 
   const handleSaveProfile = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!canEditProfile) return;
     setEditFeedback(null);
 
     const nombreTrim = editNombre.trim();
@@ -1058,44 +1097,44 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
       return;
     }
 
+    const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8081';
+    let endpoint: string;
+    let payload: Record<string, unknown>;
+
+    if (userIsGlobalAdmin) {
+      endpoint = `${apiUrl}/api/usuarios/admin-global/${profile.id}`;
+      payload = {
+        nombre: nombreTrim,
+        apellido: apellidoTrim,
+        correo: emailTrim,
+        username: profile.username,
+        ...(profile.cargoRaw ? { cargoNombre: profile.cargoRaw } : {}),
+      };
+    } else if (userIsUnitAdmin) {
+      endpoint = `${apiUrl}/api/usuarios/admin-unidad/${profile.id}`;
+      payload = {
+        nombre: nombreTrim,
+        apellido: apellidoTrim,
+        correo: emailTrim,
+        username: profile.username,
+        ...(profile.cargoRaw ? { cargoNombre: profile.cargoRaw } : {}),
+        ...(profile.unidadId !== null ? { unidadId: profile.unidadId } : {}),
+      };
+    } else {
+      setEditFeedback({
+        type: 'error',
+        message: 'Tu rol no tiene permisos para editar los datos del perfil.',
+      });
+      return;
+    }
+
     setIsSavingEdit(true);
     try {
-      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8081';
       const token = localStorage.getItem('token');
       const headers: HeadersInit = {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       };
-
-      let endpoint = `${apiUrl}/api/usuarios/${profile.id}`;
-      let payload: Record<string, unknown> = {
-        nombre: nombreTrim,
-        apellido: apellidoTrim,
-        correo: emailTrim,
-        username: profile.username,
-        telefonos: parsedPhones,
-      };
-
-      if (userIsGlobalAdmin) {
-        endpoint = `${apiUrl}/api/usuarios/admin-global/${profile.id}`;
-        payload = {
-          nombre: nombreTrim,
-          apellido: apellidoTrim,
-          correo: emailTrim,
-          username: profile.username,
-          ...(profile.cargoRaw ? { cargoNombre: profile.cargoRaw } : {}),
-        };
-      } else if (userIsUnitAdmin) {
-        endpoint = `${apiUrl}/api/usuarios/admin-unidad/${profile.id}`;
-        payload = {
-          nombre: nombreTrim,
-          apellido: apellidoTrim,
-          correo: emailTrim,
-          username: profile.username,
-          ...(profile.cargoRaw ? { cargoNombre: profile.cargoRaw } : {}),
-          ...(profile.unidadId !== null ? { unidadId: profile.unidadId } : {}),
-        };
-      }
 
       const res = await fetch(endpoint, {
         method: 'PUT',
@@ -1105,6 +1144,15 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
 
       if (res.status === 401) {
         onLogout?.();
+        return;
+      }
+
+      if (res.status === 403) {
+        const errData = await res.json().catch(() => null);
+        setEditFeedback({
+          type: 'error',
+          message: errData?.message || 'No tienes permisos para modificar este perfil.',
+        });
         return;
       }
 
@@ -1242,7 +1290,7 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
     return 'Navegador web';
   }, []);
 
-  const showingDocenteView = showRoleSwitcher && viewMode === 'docente';
+  const showingDocenteView = userIsDocente || (showRoleSwitcher && viewMode === 'docente');
 
   return (
     <div className={`dashboard-layout ${showingDocenteView ? 'perfil-docente-theme' : ''}`}>
@@ -1315,14 +1363,16 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    className="perfil-edit-btn"
-                    onClick={openEditModal}
-                  >
-                    <FaUserEdit size={16} aria-hidden="true" />
-                    <span>Editar Perfil</span>
-                  </button>
+                  {canEditProfile && (
+                    <button
+                      type="button"
+                      className="perfil-edit-btn"
+                      onClick={openEditModal}
+                    >
+                      <FaUserEdit size={16} aria-hidden="true" />
+                      <span>Editar Perfil</span>
+                    </button>
+                  )}
                 </div>
               </section>
 
@@ -1579,95 +1629,97 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
       </div>
 
       {/* Modal: Editar Perfil */}
-      <NativeModalDialog
-        open={activeModal === 'editar'}
-        onClose={() => setActiveModal(null)}
-        title="Editar Perfil"
-        closedBy="closerequest"
-      >
-        <form className="perfil-modal-form" onSubmit={handleSaveProfile} noValidate>
-          {editFeedback && (
-            <div
-              role={editFeedback.type === 'error' ? 'alert' : 'status'}
-              className={`perfil-modal-feedback perfil-modal-feedback--${editFeedback.type}`}
-            >
-              {editFeedback.type === 'success' && <FiCheck aria-hidden="true" />}
-              <span>{editFeedback.message}</span>
-            </div>
-          )}
+      {canEditProfile && (
+        <NativeModalDialog
+          open={activeModal === 'editar'}
+          onClose={() => setActiveModal(null)}
+          title="Editar Perfil"
+          closedBy="closerequest"
+        >
+          <form className="perfil-modal-form" onSubmit={handleSaveProfile} noValidate>
+            {editFeedback && (
+              <div
+                role={editFeedback.type === 'error' ? 'alert' : 'status'}
+                className={`perfil-modal-feedback perfil-modal-feedback--${editFeedback.type}`}
+              >
+                {editFeedback.type === 'success' && <FiCheck aria-hidden="true" />}
+                <span>{editFeedback.message}</span>
+              </div>
+            )}
 
-          <div className="perfil-form-row-2">
+            <div className="perfil-form-row-2">
+              <div className="perfil-form-field">
+                <label htmlFor={editFormIds.nombre}>Nombre *</label>
+                <input
+                  id={editFormIds.nombre}
+                  type="text"
+                  autoComplete="given-name"
+                  value={editNombre}
+                  onChange={(e) => setEditNombre(e.target.value)}
+                  required
+                  autoFocus
+                />
+              </div>
+
+              <div className="perfil-form-field">
+                <label htmlFor={editFormIds.apellido}>Apellido *</label>
+                <input
+                  id={editFormIds.apellido}
+                  type="text"
+                  autoComplete="family-name"
+                  value={editApellido}
+                  onChange={(e) => setEditApellido(e.target.value)}
+                  required
+                />
+              </div>
+            </div>
+
             <div className="perfil-form-field">
-              <label htmlFor={editFormIds.nombre}>Nombre *</label>
+              <label htmlFor={editFormIds.email}>Email Institucional *</label>
               <input
-                id={editFormIds.nombre}
-                type="text"
-                autoComplete="given-name"
-                value={editNombre}
-                onChange={(e) => setEditNombre(e.target.value)}
+                id={editFormIds.email}
+                type="email"
+                autoComplete="email"
+                value={editEmail}
+                onChange={(e) => setEditEmail(e.target.value)}
                 required
-                autoFocus
               />
             </div>
 
             <div className="perfil-form-field">
-              <label htmlFor={editFormIds.apellido}>Apellido *</label>
-              <input
-                id={editFormIds.apellido}
-                type="text"
-                autoComplete="family-name"
-                value={editApellido}
-                onChange={(e) => setEditApellido(e.target.value)}
-                required
+              <label htmlFor={editFormIds.telefonos}>Teléfono/s</label>
+              <span id={editFormIds.telefonosHint} className="perfil-field-hint">
+                Ingrese un número por línea o separados por coma.
+              </span>
+              <textarea
+                id={editFormIds.telefonos}
+                rows={2}
+                aria-describedby={editFormIds.telefonosHint}
+                value={editTelefonos}
+                onChange={(e) => setEditTelefonos(e.target.value)}
+                placeholder="+54 264 0000000"
               />
             </div>
-          </div>
 
-          <div className="perfil-form-field">
-            <label htmlFor={editFormIds.email}>Email Institucional *</label>
-            <input
-              id={editFormIds.email}
-              type="email"
-              autoComplete="email"
-              value={editEmail}
-              onChange={(e) => setEditEmail(e.target.value)}
-              required
-            />
-          </div>
-
-          <div className="perfil-form-field">
-            <label htmlFor={editFormIds.telefonos}>Teléfono/s</label>
-            <span id={editFormIds.telefonosHint} className="perfil-field-hint">
-              Ingrese un número por línea o separados por coma.
-            </span>
-            <textarea
-              id={editFormIds.telefonos}
-              rows={2}
-              aria-describedby={editFormIds.telefonosHint}
-              value={editTelefonos}
-              onChange={(e) => setEditTelefonos(e.target.value)}
-              placeholder="+54 264 0000000"
-            />
-          </div>
-
-          <div className="perfil-modal-actions">
-            <button
-              type="button"
-              className="perfil-btn-secondary"
-              onClick={() => setActiveModal(null)}
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              className="perfil-btn-primary"
-              disabled={isSavingEdit}
-            >
-              {isSavingEdit ? 'Guardando...' : 'Guardar cambios'}
-            </button>
-          </div>
-        </form>
-      </NativeModalDialog>
+            <div className="perfil-modal-actions">
+              <button
+                type="button"
+                className="perfil-btn-secondary"
+                onClick={() => setActiveModal(null)}
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="perfil-btn-primary"
+                disabled={isSavingEdit}
+              >
+                {isSavingEdit ? 'Guardando...' : 'Guardar cambios'}
+              </button>
+            </div>
+          </form>
+        </NativeModalDialog>
+      )}
 
       {/* Modal: Cambiar contraseña */}
       <NativeModalDialog
@@ -1798,7 +1850,17 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
               </div>
               <p className="perfil-session-meta">
                 Usuario: <strong>{profile.username || '—'}</strong> · Rol:{' '}
-                <strong>{userIsGlobalAdmin ? 'Administrador Global' : userIsUnitAdmin ? 'Administrador de Unidad' : formatDisplayCargo(tokenUser.rol) || 'Usuario'}</strong>
+                <strong>
+                  {userIsGlobalAdmin
+                    ? 'Administrador Global'
+                    : userIsUnitAdmin
+                      ? 'Administrador de Unidad'
+                      : userIsAuditor
+                        ? 'Auditor'
+                        : userIsDocente
+                          ? 'Docente'
+                          : formatDisplayCargo(tokenUser.rol) || 'Usuario'}
+                </strong>
               </p>
               <p className="perfil-session-meta">
                 Iniciada: {formatFullTimestamp(tokenUser.iatMs)}
