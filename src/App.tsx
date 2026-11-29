@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import Login from './pages/Login/Login'
 import Inicio from './pages/Inicio/Inicio'
 import Listado from './pages/Listado/Listado'
@@ -21,8 +21,9 @@ import BajaCatedra from './pages/Gestion/BajaCatedra/BajaCatedra'
 import Vencimientos from './pages/Gestion/Vencimientos/Vencimientos'
 import Designacion from './pages/Tramites/Designacion/Designacion'
 import Historial from './pages/Historial/Historial'
+import Perfil from './pages/Perfil/Perfil'
 
-type Page = 'inicio' | 'listado' | 'tramites' | 'designacion' | 'gestion' | 'vencimientos' | 'historial' | 'docente_detalle' | 'cargo_detalle' | 'licencia_detalle' | 'modificar_docente' | 'modificar_usuario' | 'baja_usuario' | 'nuevo_usuario' | 'alta_cargo' | 'modificar_cargo' | 'baja_cargo' | 'alta_materia' | 'modificar_materia' | 'baja_materia' | 'alta_catedra' | 'modificar_catedra' | 'baja_catedra';
+type Page = 'inicio' | 'listado' | 'tramites' | 'designacion' | 'gestion' | 'vencimientos' | 'historial' | 'perfil' | 'docente_detalle' | 'cargo_detalle' | 'licencia_detalle' | 'modificar_docente' | 'modificar_usuario' | 'baja_usuario' | 'nuevo_usuario' | 'alta_cargo' | 'modificar_cargo' | 'baja_cargo' | 'alta_materia' | 'modificar_materia' | 'baja_materia' | 'alta_catedra' | 'modificar_catedra' | 'baja_catedra';
 
 const getPathFromPage = (page: Page): string => {
   if (page === 'docente_detalle') return 'listado/docente_detalle';
@@ -67,7 +68,7 @@ const getPageFromPath = (path: string): Page => {
     return isGlobalAdmin() ? 'baja_cargo' : 'gestion';
   }
 
-  const validPages: Page[] = ['inicio', 'listado', 'tramites', 'designacion', 'gestion', 'vencimientos', 'historial', 'docente_detalle', 'cargo_detalle', 'licencia_detalle', 'modificar_docente', 'modificar_usuario', 'baja_usuario', 'nuevo_usuario', 'alta_cargo', 'modificar_cargo', 'baja_cargo', 'alta_materia', 'modificar_materia', 'baja_materia', 'alta_catedra', 'modificar_catedra', 'baja_catedra'];
+  const validPages: Page[] = ['inicio', 'listado', 'tramites', 'designacion', 'gestion', 'vencimientos', 'historial', 'perfil', 'docente_detalle', 'cargo_detalle', 'licencia_detalle', 'modificar_docente', 'modificar_usuario', 'baja_usuario', 'nuevo_usuario', 'alta_cargo', 'modificar_cargo', 'baja_cargo', 'alta_materia', 'modificar_materia', 'baja_materia', 'alta_catedra', 'modificar_catedra', 'baja_catedra'];
   const resolved = validPages.includes(cleanPath as Page) ? (cleanPath as Page) : 'inicio';
   if (resolved === 'baja_cargo' && !isGlobalAdmin()) {
     return 'gestion';
@@ -76,7 +77,7 @@ const getPageFromPath = (path: string): Page => {
 };
 
 import IdleTimeoutModal from './components/IdleTimeoutModal.tsx';
-import { AUTH_EXPIRED_EVENT, clearSession, isGlobalAdmin, isTokenExpired } from './utils/auth';
+import { ATLAS_NAVIGATE_EVENT, AUTH_EXPIRED_EVENT, clearSession, isGlobalAdmin, isTokenExpired } from './utils/auth';
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
@@ -168,6 +169,15 @@ function App() {
     }
   });
 
+  const [historialInitialResponsable, setHistorialInitialResponsable] = useState<{ id: string; label: string } | null>(() => {
+    try {
+      const saved = sessionStorage.getItem('atlas_historial_initial_responsable');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+
   const updateListadoTab = (tab: 'docentes' | 'cargos' | 'licencias') => {
     setListadoTab(tab);
     sessionStorage.setItem('atlas_listado_tab', tab);
@@ -232,6 +242,8 @@ function App() {
     setListadoTab('docentes');
     setListadoInitialFilters(null);
     sessionStorage.removeItem('atlas_listado_initial_filters');
+    setHistorialInitialResponsable(null);
+    sessionStorage.removeItem('atlas_historial_initial_responsable');
     setNewUserInitialRole(null);
     setNewUserReturnPage(null);
     setAltaCargoReturnPage(null);
@@ -402,7 +414,51 @@ function App() {
         sessionStorage.removeItem('atlas_listado_initial_filters');
       }
     }
+
+    if (page === 'historial') {
+      if (data?.responsable?.id && data?.responsable?.label) {
+        setHistorialInitialResponsable(data.responsable);
+        sessionStorage.setItem('atlas_historial_initial_responsable', JSON.stringify(data.responsable));
+      } else {
+        setHistorialInitialResponsable(null);
+        sessionStorage.removeItem('atlas_historial_initial_responsable');
+      }
+    }
   };
+
+  const handleNavigateRef = useRef(handleNavigate);
+  useEffect(() => {
+    handleNavigateRef.current = handleNavigate;
+  });
+
+  useEffect(() => {
+    const onGlobalNavigate = (event: Event) => {
+      const customEvent = event as CustomEvent<{ page?: Page; data?: unknown }>;
+      if (customEvent.detail?.page) {
+        handleNavigateRef.current(customEvent.detail.page, customEvent.detail.data);
+      }
+    };
+    window.addEventListener(ATLAS_NAVIGATE_EVENT, onGlobalNavigate);
+    return () => window.removeEventListener(ATLAS_NAVIGATE_EVENT, onGlobalNavigate);
+  }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      document.title = 'Iniciar Sesión | ATLAS';
+      return;
+    }
+    const titles: Partial<Record<Page, string>> = {
+      inicio: 'Inicio | ATLAS',
+      listado: 'Listado | ATLAS',
+      tramites: 'Trámites | ATLAS',
+      designacion: 'Designación | ATLAS',
+      gestion: 'Gestión | ATLAS',
+      vencimientos: 'Vencimientos | ATLAS',
+      historial: 'Historial | ATLAS',
+      perfil: 'Mi Perfil | ATLAS',
+    };
+    document.title = titles[activePage] || 'ATLAS';
+  }, [isAuthenticated, activePage]);
 
   if (isAuthenticated) {
     const renderContent = () => {
@@ -616,7 +672,17 @@ function App() {
           );
 
         case 'historial':
-          return <Historial onLogout={handleLogout} onNavigate={handleNavigate} />;
+          return (
+            <Historial
+              key={historialInitialResponsable ? historialInitialResponsable.id : 'default'}
+              onLogout={handleLogout}
+              onNavigate={handleNavigate}
+              initialResponsable={historialInitialResponsable}
+            />
+          );
+
+        case 'perfil':
+          return <Perfil onLogout={handleLogout} onNavigate={handleNavigate} />;
 
         case 'inicio':
         default:
