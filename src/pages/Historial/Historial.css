@@ -19,6 +19,22 @@
   align-self: stretch;
 }
 
+.historial-tabpanel {
+  display: block;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .historial-header-row {
   display: flex;
   justify-content: space-between;
@@ -455,5 +471,304 @@
 @media (max-width: 640px) {
   .historial-title {
     font-size: 32px;
+  }
+}
+
+/* ===========================
+   RF-38: Historial de Usuarios
+   =========================== */
+
+.usuarios-historial-table-container {
+  overflow-x: auto;
+  container-type: inline-size;
+}
+
+.usuarios-historial-table-container:focus-visible {
+  outline: 2px solid var(--admin-primary-800, #2A4B2F);
+  outline-offset: 2px;
+}
+
+.usuarios-historial-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.historial-table.usuarios-historial-table tbody th.usuarios-row-header {
+  background-color: inherit;
+  color: #1f2937;
+  font-weight: 400;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.usuarios-date-cell {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.usuarios-muted-cell {
+  color: #6b7280;
+}
+
+.usuarios-estado-cell {
+  white-space: nowrap;
+}
+
+.usuarios-estado-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.usuarios-estado-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.usuarios-estado-badge.estado-activo {
+  background-color: #dcfce7;
+  color: #166534;
+  border-color: #bbf7d0;
+}
+
+.usuarios-estado-badge.estado-activo .usuarios-estado-dot {
+  background-color: #16a34a;
+}
+
+.usuarios-estado-badge.estado-licencia {
+  background-color: #fef3c7;
+  color: #92400e;
+  border-color: #fde68a;
+}
+
+.usuarios-estado-badge.estado-licencia .usuarios-estado-dot {
+  background-color: #d97706;
+}
+
+.usuarios-estado-badge.estado-baja {
+  background-color: #fee2e2;
+  color: #991b1b;
+  border-color: #fecaca;
+}
+
+.usuarios-estado-badge.estado-baja .usuarios-estado-dot {
+  background-color: #dc2626;
+}
+
+.usuarios-estado-badge.estado-default {
+  background-color: #e5e7eb;
+  color: #374151;
+  border-color: #d1d5db;
+}
+
+.usuarios-estado-badge.estado-default .usuarios-estado-dot {
+  background-color: #6b7280;
+}
+
+/* Skeleton loading rows */
+.usuarios-skeleton-bar {
+  display: inline-block;
+  height: 14px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, rgba(42, 75, 47, 0.1) 25%, rgba(42, 75, 47, 0.2) 50%, rgba(42, 75, 47, 0.1) 75%);
+  background-size: 200% 100%;
+  animation: usuariosSkeletonShimmer 1.4s ease-in-out infinite;
+  vertical-align: middle;
+}
+
+.usuarios-skeleton-bar--wide {
+  width: 82%;
+}
+
+.usuarios-skeleton-bar--medium {
+  width: 68%;
+}
+
+.usuarios-skeleton-bar--date {
+  width: 76%;
+}
+
+.usuarios-skeleton-bar--badge {
+  width: 78px;
+  height: 20px;
+  border-radius: 9999px;
+}
+
+@keyframes usuariosSkeletonShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .usuarios-skeleton-bar {
+    animation: none;
+  }
+}
+
+/* Empty & error table states */
+.usuarios-state-row td {
+  white-space: normal;
+  padding: 28px 16px;
+}
+
+.usuarios-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+  color: #374151;
+}
+
+.usuarios-empty-icon {
+  color: var(--admin-primary-800, #2A4B2F);
+  opacity: 0.7;
+}
+
+.usuarios-empty-text {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: #374151;
+}
+
+.usuarios-state-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 1px solid var(--admin-primary-800, #2A4B2F);
+  border-radius: 16px;
+  background-color: var(--admin-primary-800, #2A4B2F);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 0.2s ease, opacity 0.2s ease;
+}
+
+.usuarios-state-action-btn:hover {
+  background-color: var(--admin-primary-900, #1A2E1C);
+}
+
+/* Access denied panel (DOCENTE RBAC) */
+.historial-access-denied {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 48px 24px;
+  gap: 14px;
+}
+
+.historial-access-denied-icon {
+  color: var(--btn-delete, #890505);
+}
+
+.historial-access-denied-text {
+  margin: 0;
+  font-size: 15px;
+  color: #4b5563;
+  max-width: 420px;
+}
+
+/* Responsive stacked card layout on narrow containers */
+@container (width < 640px) {
+  .usuarios-historial-table {
+    min-width: 0;
+    table-layout: auto;
+    --label-2: "Estado";
+    --label-3: "Fecha de Creación";
+    --label-4: "Rol";
+    --label-5: "Cargo";
+    --label-6: "Unidad";
+    --label-7: "Último Acceso";
+  }
+
+  .usuarios-historial-table,
+  .usuarios-historial-table thead,
+  .usuarios-historial-table tbody,
+  .usuarios-historial-table tr,
+  .usuarios-historial-table th,
+  .usuarios-historial-table td {
+    display: block;
+  }
+
+  .usuarios-historial-table colgroup,
+  .usuarios-historial-table thead {
+    display: none;
+  }
+
+  .usuarios-historial-table tbody tr:not(.usuarios-state-row):not(.sr-only) {
+    margin-block-end: 10px;
+    border: 1px solid var(--users-secondary-300, #C8B593);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .historial-table.usuarios-historial-table tbody th.usuarios-row-header {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    background-color: var(--admin-primary-800, #2A4B2F);
+    color: #ffffff;
+    border-right: none;
+    padding: 8px 12px;
+  }
+
+  .usuarios-historial-table tbody tr:not(.usuarios-state-row):not(.usuarios-skeleton-row) td {
+    border-right: none;
+    white-space: normal;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 7px 12px;
+  }
+
+  .usuarios-historial-table tbody tr:not(.usuarios-state-row):not(.usuarios-skeleton-row) td::before {
+    font-weight: 600;
+    color: #1A2E1C;
+    flex-shrink: 0;
+  }
+
+  .usuarios-historial-table tbody tr:not(.usuarios-state-row):not(.usuarios-skeleton-row) td:nth-child(2)::before {
+    content: var(--label-2) ": ";
+  }
+
+  .usuarios-historial-table tbody tr:not(.usuarios-state-row):not(.usuarios-skeleton-row) td:nth-child(3)::before {
+    content: var(--label-3) ": ";
+  }
+
+  .usuarios-historial-table tbody tr:not(.usuarios-state-row):not(.usuarios-skeleton-row) td:nth-child(4)::before {
+    content: var(--label-4) ": ";
+  }
+
+  .usuarios-historial-table tbody tr:not(.usuarios-state-row):not(.usuarios-skeleton-row) td:nth-child(5)::before {
+    content: var(--label-5) ": ";
+  }
+
+  .usuarios-historial-table tbody tr:not(.usuarios-state-row):not(.usuarios-skeleton-row) td:nth-child(6)::before {
+    content: var(--label-6) ": ";
+  }
+
+  .usuarios-historial-table tbody tr:not(.usuarios-state-row):not(.usuarios-skeleton-row) td:nth-child(7)::before {
+    content: var(--label-7) ": ";
   }
 }

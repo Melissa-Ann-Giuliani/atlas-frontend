@@ -1,11 +1,22 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback, type KeyboardEvent } from 'react';
 import './Historial.css';
 import Sidebar from '../../components/Sidebar';
 import Topbar from '../../components/Topbar';
 import FilterBar, { type FilterCategory, type FilterOption } from '../../components/FilterBar';
 import ExportButton from '../../components/ExportButton';
-import { FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight, FiChevronUp, FiChevronDown } from 'react-icons/fi';
-import { getUserRole, isGlobalAdmin } from '../../utils/auth';
+import { FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight, FiChevronUp, FiChevronDown, FiShieldOff } from 'react-icons/fi';
+import { isAuditor, isDocente, isGlobalAdmin, isUnitAdmin } from '../../utils/auth';
+import UsuariosHistorialTable from './UsuariosHistorialTable';
+import {
+  type PageResponse,
+  type UsuarioHistorialDTO,
+  type UsuarioSortColumn,
+  type UsuarioSortConfig,
+  USUARIO_HISTORIAL_ESTADO_OPTIONS,
+  USUARIO_HISTORIAL_ROL_OPTIONS,
+  formatUsuarioNombre,
+  getRolFilterLabel,
+} from './usuarioHistorial.types';
 
 interface UsuarioResumen {
   id: number;
@@ -28,7 +39,9 @@ interface CambioRecord {
   unidadId?: number | null;
 }
 
-type HistorialTab = 'usuarios' | 'cambios' | 'tramites';
+export type HistorialTab = 'usuarios' | 'cambios' | 'tramites';
+
+const HISTORIAL_TABS: HistorialTab[] = ['usuarios', 'cambios', 'tramites'];
 
 type SortColumn =
   | 'fechaHora'
@@ -51,6 +64,7 @@ interface HistorialProps {
   onLogout?: () => void;
   onNavigate?: (page: any, data?: any) => void;
   initialResponsable?: { id: string; label: string } | null;
+  initialTab?: HistorialTab;
 }
 
 const calculateRowsPerPage = (height: number): number => {
@@ -83,8 +97,27 @@ const OPERACION_OPTIONS: FilterOption[] = [
   { id: 'BAJA', label: 'Baja' }
 ];
 
-export default function Historial({ onLogout, onNavigate, initialResponsable = null }: HistorialProps) {
-  const [activeTab, setActiveTab] = useState<HistorialTab>('cambios');
+export default function Historial({
+  onLogout,
+  onNavigate,
+  initialResponsable = null,
+  initialTab,
+}: HistorialProps) {
+  const canAccessHistorial = useMemo(
+    () => !isDocente() && (isGlobalAdmin() || isUnitAdmin() || isAuditor()),
+    []
+  );
+
+  const canFilterByUnidad = useMemo(() => {
+    return isGlobalAdmin() || isAuditor();
+  }, []);
+
+  const [activeTab, setActiveTab] = useState<HistorialTab>(() => {
+    if (initialResponsable) return 'cambios';
+    return initialTab || 'cambios';
+  });
+
+  // Cambios tab state
   const [appliedFilters, setAppliedFilters] = useState<string[]>(() =>
     initialResponsable ? [`Responsable: ${initialResponsable.label}`] : []
   );
@@ -99,12 +132,6 @@ export default function Historial({ onLogout, onNavigate, initialResponsable = n
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
 
-  const canFilterByUnidad = useMemo(() => {
-    if (isGlobalAdmin()) return true;
-    const role = getUserRole()?.toUpperCase().trim() || '';
-    return role === 'AUDITOR' || role === 'ROLE_AUDITOR';
-  }, []);
-
   const [currentPage, setCurrentPage] = useState(1);
   const [totalElements, setTotalElements] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
@@ -112,12 +139,39 @@ export default function Historial({ onLogout, onNavigate, initialResponsable = n
   const [cambiosData, setCambiosData] = useState<CambioRecord[]>([]);
   const [sortConfig, setSortConfig] = useState<SortConfig | null>(null);
 
+  // Usuarios historial (RF-38) tab state
+  const [usuariosSearch, setUsuariosSearch] = useState('');
+  const [debouncedUsuariosSearch, setDebouncedUsuariosSearch] = useState('');
+  const [usuariosEstado, setUsuariosEstado] = useState('');
+  const [usuariosRol, setUsuariosRol] = useState('');
+  const [usuariosUnidadId, setUsuariosUnidadId] = useState('');
+  const [usuariosPage, setUsuariosPage] = useState(0);
+  const [usuariosTotalElements, setUsuariosTotalElements] = useState(0);
+  const [usuariosTotalPages, setUsuariosTotalPages] = useState(1);
+  const [isLoadingUsuarios, setIsLoadingUsuarios] = useState(false);
+  const [usuariosData, setUsuariosData] = useState<UsuarioHistorialDTO[]>([]);
+  const [usuariosSortConfig, setUsuariosSortConfig] = useState<UsuarioSortConfig | null>(null);
+  const [usuariosError, setUsuariosError] = useState<string | null>(null);
+  const [usuariosRetryTick, setUsuariosRetryTick] = useState(0);
+
   useEffect(() => {
-    const timer = setTimeout(() => {
+    const timer = window.setTimeout(() => {
       setDebouncedSearchTerm(searchTerm);
     }, 300);
-    return () => clearTimeout(timer);
+    return () => window.clearTimeout(timer);
   }, [searchTerm]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedUsuariosSearch((prev) => {
+        if (prev !== usuariosSearch) {
+          setUsuariosPage(0);
+        }
+        return usuariosSearch;
+      });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [usuariosSearch]);
 
   const [rowsPerPage, setRowsPerPage] = useState<number>(() => {
     if (typeof window !== 'undefined') {
@@ -128,8 +182,14 @@ export default function Historial({ onLogout, onNavigate, initialResponsable = n
 
   useEffect(() => {
     const handleResize = () => {
-      setRowsPerPage(calculateRowsPerPage(window.innerHeight));
-      setCurrentPage(1);
+      const nextRows = calculateRowsPerPage(window.innerHeight);
+      setRowsPerPage((prev) => {
+        if (prev !== nextRows) {
+          setCurrentPage(1);
+          setUsuariosPage(0);
+        }
+        return nextRows;
+      });
     };
 
     handleResize();
@@ -138,6 +198,10 @@ export default function Historial({ onLogout, onNavigate, initialResponsable = n
   }, []);
 
   useEffect(() => {
+    if (!canAccessHistorial) {
+      return;
+    }
+
     const fetchResponsables = async () => {
       try {
         const token = localStorage.getItem('token');
@@ -185,10 +249,10 @@ export default function Historial({ onLogout, onNavigate, initialResponsable = n
     };
 
     fetchResponsables();
-  }, [onLogout, initialResponsable]);
+  }, [canAccessHistorial, onLogout, initialResponsable]);
 
   useEffect(() => {
-    if (!canFilterByUnidad) {
+    if (!canAccessHistorial || !canFilterByUnidad) {
       return;
     }
 
@@ -207,13 +271,17 @@ export default function Historial({ onLogout, onNavigate, initialResponsable = n
         if (response.ok) {
           const data = await response.json();
           const list = Array.isArray(data?.content) ? data.content : Array.isArray(data) ? data : [];
-          setUnidadesOptions(
-            list.map((u: any) => {
+          const mapped: FilterOption[] = list
+            .map((u: { id?: number | string; unidadId?: number | string; unidadNombre?: string; nombre?: string; descripcion?: string }) => {
               const id = (u.id ?? u.unidadId)?.toString() || '';
-              const label = u.nombre || u.descripcion || `Unidad #${id}`;
+              const label = u.unidadNombre || u.nombre || u.descripcion || `Unidad #${id}`;
               return { id, label };
             })
-          );
+            .filter((opt: FilterOption) => Boolean(opt.id))
+            .sort((a: FilterOption, b: FilterOption) =>
+              a.label.localeCompare(b.label, 'es', { sensitivity: 'base' })
+            );
+          setUnidadesOptions(mapped);
         }
       } catch (err) {
         console.error('Error fetching unidades for filter:', err);
@@ -221,7 +289,7 @@ export default function Historial({ onLogout, onNavigate, initialResponsable = n
     };
 
     fetchUnidades();
-  }, [canFilterByUnidad, onLogout]);
+  }, [canAccessHistorial, canFilterByUnidad, onLogout]);
 
   const availableFilters: FilterCategory[] = useMemo(() => {
     if (activeTab !== 'cambios') {
@@ -274,15 +342,135 @@ export default function Historial({ onLogout, onNavigate, initialResponsable = n
   const handleTabChange = (tab: HistorialTab) => {
     setActiveTab(tab);
     setCurrentPage(1);
+    setUsuariosPage(0);
     setExportError(null);
   };
+
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const currentIdx = HISTORIAL_TABS.indexOf(activeTab);
+    if (currentIdx === -1) return;
+
+    let nextIdx: number | null = null;
+    if (event.key === 'ArrowRight') {
+      nextIdx = (currentIdx + 1) % HISTORIAL_TABS.length;
+    } else if (event.key === 'ArrowLeft') {
+      nextIdx = (currentIdx - 1 + HISTORIAL_TABS.length) % HISTORIAL_TABS.length;
+    } else if (event.key === 'Home') {
+      nextIdx = 0;
+    } else if (event.key === 'End') {
+      nextIdx = HISTORIAL_TABS.length - 1;
+    }
+
+    if (nextIdx !== null) {
+      event.preventDefault();
+      const nextTab = HISTORIAL_TABS[nextIdx];
+      handleTabChange(nextTab);
+      const nextButton = document.getElementById(`historial-tab-${nextTab}`);
+      nextButton?.focus();
+    }
+  };
+
+  const usuariosAvailableFilters: FilterCategory[] = useMemo(() => {
+    const filters: FilterCategory[] = [
+      {
+        id: 'estado',
+        name: 'Estado',
+        options: USUARIO_HISTORIAL_ESTADO_OPTIONS.map((opt) => ({
+          id: opt.value,
+          label: opt.label,
+        })),
+      },
+      {
+        id: 'rol',
+        name: 'Rol',
+        options: USUARIO_HISTORIAL_ROL_OPTIONS.map((opt) => ({
+          id: opt.value,
+          label: opt.label,
+        })),
+      },
+    ];
+    if (canFilterByUnidad && unidadesOptions.length > 0) {
+      filters.push({
+        id: 'unidadId',
+        name: 'Unidad',
+        options: unidadesOptions,
+      });
+    }
+    return filters;
+  }, [canFilterByUnidad, unidadesOptions]);
+
+  const usuariosAppliedFilters: string[] = useMemo(() => {
+    const chips: string[] = [];
+    if (usuariosEstado) {
+      chips.push(`Estado: ${usuariosEstado}`);
+    }
+    if (usuariosRol) {
+      chips.push(`Rol: ${getRolFilterLabel(usuariosRol)}`);
+    }
+    if (canFilterByUnidad && usuariosUnidadId) {
+      const unidadLabel =
+        unidadesOptions.find((opt) => opt.id === usuariosUnidadId)?.label || usuariosUnidadId;
+      chips.push(`Unidad: ${unidadLabel}`);
+    }
+    return chips;
+  }, [usuariosEstado, usuariosRol, canFilterByUnidad, usuariosUnidadId, unidadesOptions]);
+
+  const handleAddUsuariosFilter = useCallback(
+    (newFilter: string) => {
+      const separatorIdx = newFilter.indexOf(': ');
+      if (separatorIdx === -1) return;
+      const categoryName = newFilter.slice(0, separatorIdx);
+      const optionLabel = newFilter.slice(separatorIdx + 2);
+      const category = usuariosAvailableFilters.find((c) => c.name === categoryName);
+      if (!category) return;
+      const option = category.options.find((o) => o.label === optionLabel);
+      if (!option) return;
+
+      if (category.id === 'estado') {
+        setUsuariosEstado(option.id);
+      } else if (category.id === 'rol') {
+        setUsuariosRol(option.id);
+      } else if (category.id === 'unidadId' && canFilterByUnidad) {
+        setUsuariosUnidadId(option.id);
+      }
+      setUsuariosPage(0);
+    },
+    [usuariosAvailableFilters, canFilterByUnidad]
+  );
+
+  const handleRemoveUsuariosFilter = useCallback((filterToRemove: string) => {
+    if (filterToRemove.startsWith('Estado: ')) {
+      setUsuariosEstado('');
+    } else if (filterToRemove.startsWith('Rol: ')) {
+      setUsuariosRol('');
+    } else if (filterToRemove.startsWith('Unidad: ')) {
+      setUsuariosUnidadId('');
+    }
+    setUsuariosPage(0);
+  }, []);
+
+  const handleClearUsuariosFilters = useCallback(() => {
+    setUsuariosSearch('');
+    setDebouncedUsuariosSearch('');
+    setUsuariosEstado('');
+    setUsuariosRol('');
+    setUsuariosUnidadId('');
+    setUsuariosPage(0);
+  }, []);
+
+  const hasActiveUsuariosFilters = Boolean(
+    usuariosSearch.trim() ||
+      usuariosEstado ||
+      usuariosRol ||
+      (canFilterByUnidad && usuariosUnidadId)
+  );
 
   const isSorting = sortConfig !== null;
   const fetchPage = isSorting ? 0 : currentPage - 1;
   const fetchSize = isSorting ? 1000 : rowsPerPage;
 
   useEffect(() => {
-    if (activeTab !== 'cambios') {
+    if (!canAccessHistorial || activeTab !== 'cambios') {
       setErrorMessage(null);
       return;
     }
@@ -396,20 +584,175 @@ export default function Historial({ onLogout, onNavigate, initialResponsable = n
 
     fetchCambios();
     return () => controller.abort();
-  }, [activeTab, fetchPage, fetchSize, isSorting, debouncedSearchTerm, fechaDesde, fechaHasta, appliedFilters, availableFilters, onLogout]);
+  }, [canAccessHistorial, activeTab, fetchPage, fetchSize, isSorting, debouncedSearchTerm, fechaDesde, fechaHasta, appliedFilters, availableFilters, onLogout]);
+
+  const isSortingUsuarios = usuariosSortConfig !== null;
+  const usuariosFetchPage = isSortingUsuarios ? 0 : usuariosPage;
+  const usuariosFetchSize = isSortingUsuarios ? 1000 : rowsPerPage;
+
+  useEffect(() => {
+    if (!canAccessHistorial || activeTab !== 'usuarios') {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    const fetchUsuariosHistorial = async () => {
+      setIsLoadingUsuarios(true);
+      setUsuariosError(null);
+      try {
+        const buildUsuariosParams = (pageNum: number, sizeNum: number) => {
+          const params = new URLSearchParams({
+            page: String(pageNum),
+            size: String(sizeNum),
+          });
+
+          const trimmedSearch = debouncedUsuariosSearch.trim();
+          if (trimmedSearch) {
+            params.append('search', trimmedSearch);
+          }
+          if (usuariosRol) {
+            params.append('rol', usuariosRol);
+          }
+          if (usuariosEstado) {
+            params.append('estado', usuariosEstado);
+          }
+          if (canFilterByUnidad && usuariosUnidadId) {
+            params.append('unidadId', usuariosUnidadId);
+          }
+          return params;
+        };
+
+        const token = localStorage.getItem('token');
+        const headers: HeadersInit = token ? { Authorization: `Bearer ${token}` } : {};
+        const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8081';
+
+        const response = await fetch(
+          `${apiUrl}/api/usuarios/historial?${buildUsuariosParams(usuariosFetchPage, usuariosFetchSize).toString()}`,
+          { headers, signal: controller.signal }
+        );
+
+        if (response.ok) {
+          const data: PageResponse<UsuarioHistorialDTO> = await response.json();
+          let items = Array.isArray(data?.content) ? data.content : [];
+
+          if (isSortingUsuarios && (data?.totalPages || 1) > 1) {
+            const remainingPages = Array.from({ length: data.totalPages - 1 }, (_, i) => i + 1);
+            const remainingResponses = await Promise.all(
+              remainingPages.map((p) =>
+                fetch(
+                  `${apiUrl}/api/usuarios/historial?${buildUsuariosParams(p, usuariosFetchSize).toString()}`,
+                  { headers, signal: controller.signal }
+                ).then((res) => (res.ok ? res.json() : { content: [] }))
+              )
+            );
+            for (const pageData of remainingResponses) {
+              if (Array.isArray(pageData?.content)) {
+                items = items.concat(pageData.content);
+              }
+            }
+          }
+
+          const totalEl = isSortingUsuarios
+            ? items.length
+            : typeof data?.totalElements === 'number'
+              ? data.totalElements
+              : items.length;
+          const totalPgs = isSortingUsuarios
+            ? Math.max(1, Math.ceil(items.length / rowsPerPage))
+            : Math.max(1, typeof data?.totalPages === 'number' ? data.totalPages : 1);
+
+          if (!isSortingUsuarios && usuariosFetchPage > 0 && usuariosFetchPage >= totalPgs) {
+            setUsuariosPage(Math.max(0, totalPgs - 1));
+            return;
+          }
+
+          setUsuariosData(items);
+          setUsuariosTotalElements(totalEl);
+          setUsuariosTotalPages(totalPgs);
+        } else if (response.status === 401) {
+          if (onLogout) onLogout();
+        } else if (response.status === 403) {
+          setUsuariosError('No tiene permisos para consultar el historial de usuarios.');
+          setUsuariosData([]);
+          setUsuariosTotalElements(0);
+          setUsuariosTotalPages(1);
+        } else if (response.status === 400) {
+          const errBody = await response.json().catch(() => null);
+          const detail = errBody?.message || errBody?.error;
+          setUsuariosError(
+            typeof detail === 'string' && detail.trim()
+              ? detail.trim()
+              : 'Los filtros ingresados no son válidos.'
+          );
+          setUsuariosData([]);
+          setUsuariosTotalElements(0);
+          setUsuariosTotalPages(1);
+        } else {
+          setUsuariosError('Ocurrió un error al cargar el historial de usuarios.');
+          setUsuariosData([]);
+          setUsuariosTotalElements(0);
+          setUsuariosTotalPages(1);
+        }
+      } catch (error: unknown) {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+        console.error('Error fetching historial de usuarios:', error);
+        setUsuariosError('No se pudo conectar con el servidor para obtener el historial de usuarios.');
+        setUsuariosData([]);
+        setUsuariosTotalElements(0);
+        setUsuariosTotalPages(1);
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoadingUsuarios(false);
+        }
+      }
+    };
+
+    fetchUsuariosHistorial();
+    return () => controller.abort();
+  }, [
+    canAccessHistorial,
+    activeTab,
+    usuariosFetchPage,
+    usuariosFetchSize,
+    isSortingUsuarios,
+    rowsPerPage,
+    debouncedUsuariosSearch,
+    usuariosRol,
+    usuariosEstado,
+    canFilterByUnidad,
+    usuariosUnidadId,
+    usuariosRetryTick,
+    onLogout,
+  ]);
 
   const exportConfig = useMemo(() => {
     const params = new URLSearchParams();
-    const trimmedSearch = searchTerm.trim();
 
     if (activeTab === 'usuarios') {
-      if (trimmedSearch) {
-        params.append('search', trimmedSearch);
-        params.append('filtros', `Búsqueda: ${trimmedSearch}`);
+      const trimmedUsuariosSearch = usuariosSearch.trim();
+      if (trimmedUsuariosSearch) {
+        params.append('search', trimmedUsuariosSearch);
+        params.append('filtros', `Búsqueda: ${trimmedUsuariosSearch}`);
       }
+      if (usuariosEstado) {
+        params.append('estado', usuariosEstado);
+        params.append('filtros', `Estado: ${usuariosEstado}`);
+      }
+      if (usuariosRol) {
+        params.append('rol', usuariosRol);
+        params.append('filtros', `Rol: ${getRolFilterLabel(usuariosRol)}`);
+      }
+      if (canFilterByUnidad && usuariosUnidadId) {
+        params.append('unidadId', usuariosUnidadId);
+        const unidadLabel =
+          unidadesOptions.find((opt) => opt.id === usuariosUnidadId)?.label || usuariosUnidadId;
+        params.append('filtros', `Unidad: ${unidadLabel}`);
+      }
+
       return {
-        endpoint: '/api/usuarios/exportar',
-        fallbackBaseName: 'listado_usuarios',
+        endpoint: '/api/usuarios/historial/exportar',
+        fallbackBaseName: 'historial_usuarios',
         params,
         disabled: false,
       };
@@ -424,6 +767,7 @@ export default function Historial({ onLogout, onNavigate, initialResponsable = n
       };
     }
 
+    const trimmedSearch = searchTerm.trim();
     if (trimmedSearch) {
       params.append('usuarioAfectado', trimmedSearch);
       params.append('filtros', `Búsqueda: ${trimmedSearch}`);
@@ -458,11 +802,101 @@ export default function Historial({ onLogout, onNavigate, initialResponsable = n
       params,
       disabled: hasInvalidDateRange,
     };
-  }, [activeTab, searchTerm, fechaDesde, fechaHasta, appliedFilters, availableFilters]);
+  }, [
+    activeTab,
+    searchTerm,
+    fechaDesde,
+    fechaHasta,
+    appliedFilters,
+    availableFilters,
+    usuariosSearch,
+    usuariosEstado,
+    usuariosRol,
+    canFilterByUnidad,
+    usuariosUnidadId,
+    unidadesOptions,
+  ]);
 
   const effectiveTotalPages = isSorting ? Math.max(1, Math.ceil(totalElements / rowsPerPage)) : totalPages;
   const startIndex = (currentPage - 1) * rowsPerPage;
   const endIndex = Math.min(startIndex + rowsPerPage, totalElements);
+
+  const usuariosEffectiveTotalPages = isSortingUsuarios
+    ? Math.max(1, Math.ceil(usuariosTotalElements / rowsPerPage))
+    : usuariosTotalPages;
+  const usuariosCurrentPage = usuariosPage + 1;
+  const usuariosStartIndex = usuariosPage * rowsPerPage;
+  const usuariosEndIndex = Math.min(usuariosStartIndex + rowsPerPage, usuariosTotalElements);
+
+  const handleUsuariosSort = useCallback((column: UsuarioSortColumn) => {
+    setUsuariosSortConfig((prev) => {
+      if (!prev || prev.column !== column) {
+        return { column, direction: 'asc' };
+      }
+      if (prev.direction === 'asc') {
+        return { column, direction: 'desc' };
+      }
+      return null;
+    });
+    setUsuariosPage(0);
+  }, []);
+
+  const sortedUsuariosData = useMemo(() => {
+    if (!usuariosSortConfig) return usuariosData;
+
+    const { column, direction } = usuariosSortConfig;
+    const multiplier = direction === 'asc' ? 1 : -1;
+
+    const parseSortableTime = (raw?: string | null): number => {
+      if (!raw || !raw.trim()) return NaN;
+      const trimmed = raw.trim();
+      const dateOnly = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (dateOnly) {
+        return new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3])).getTime();
+      }
+      return new Date(trimmed).getTime();
+    };
+
+    return [...usuariosData].sort((a, b) => {
+      if (column === 'fechaCreacion' || column === 'ultimoAcceso') {
+        const timeA = parseSortableTime(column === 'fechaCreacion' ? a.fechaCreacion : a.ultimoAcceso);
+        const timeB = parseSortableTime(column === 'fechaCreacion' ? b.fechaCreacion : b.ultimoAcceso);
+        const validA = !Number.isNaN(timeA);
+        const validB = !Number.isNaN(timeB);
+        if (validA && validB) return (timeA - timeB) * multiplier;
+        if (validA) return -1 * multiplier;
+        if (validB) return 1 * multiplier;
+        return 0;
+      }
+
+      const getTextValue = (record: UsuarioHistorialDTO): string => {
+        switch (column) {
+          case 'apellidoYNombre':
+            return formatUsuarioNombre(record);
+          case 'estado':
+            return record.estado || '';
+          case 'rol':
+            return record.rol || '';
+          case 'cargo':
+            return record.cargo || '';
+          case 'unidad':
+            return record.unidad || '';
+        }
+      };
+
+      const valA = getTextValue(a);
+      const valB = getTextValue(b);
+      return valA.localeCompare(valB, 'es', { numeric: true, sensitivity: 'base' }) * multiplier;
+    });
+  }, [usuariosData, usuariosSortConfig]);
+
+  const displayedUsuariosData = useMemo(
+    () =>
+      isSortingUsuarios
+        ? sortedUsuariosData.slice(usuariosStartIndex, usuariosStartIndex + rowsPerPage)
+        : sortedUsuariosData,
+    [isSortingUsuarios, sortedUsuariosData, usuariosStartIndex, rowsPerPage]
+  );
 
   const goToPage = (page: number) => {
     if (page >= 1 && page <= effectiveTotalPages) {
@@ -470,11 +904,21 @@ export default function Historial({ onLogout, onNavigate, initialResponsable = n
     }
   };
 
-  const renderPageButtons = () => {
+  const goToUsuariosPage = (pageOneBased: number) => {
+    if (pageOneBased >= 1 && pageOneBased <= usuariosEffectiveTotalPages) {
+      setUsuariosPage(pageOneBased - 1);
+    }
+  };
+
+  const renderPageButtons = (
+    activePageNum: number,
+    totalPageCount: number,
+    onSelectPage: (page: number) => void
+  ) => {
     const buttons = [];
     const maxVisibleButtons = 3;
-    let startPage = Math.max(1, currentPage - Math.floor(maxVisibleButtons / 2));
-    let endPage = Math.min(effectiveTotalPages, startPage + maxVisibleButtons - 1);
+    let startPage = Math.max(1, activePageNum - Math.floor(maxVisibleButtons / 2));
+    const endPage = Math.min(totalPageCount, startPage + maxVisibleButtons - 1);
 
     if (endPage - startPage + 1 < maxVisibleButtons) {
       startPage = Math.max(1, endPage - maxVisibleButtons + 1);
@@ -484,8 +928,11 @@ export default function Historial({ onLogout, onNavigate, initialResponsable = n
       buttons.push(
         <button
           key={i}
-          className={`historial-page-btn ${currentPage === i ? 'active' : ''}`}
-          onClick={() => goToPage(i)}
+          type="button"
+          className={`historial-page-btn ${activePageNum === i ? 'active' : ''}`}
+          onClick={() => onSelectPage(i)}
+          aria-label={`Página ${i}`}
+          aria-current={activePageNum === i ? 'page' : undefined}
         >
           {i}
         </button>
@@ -620,6 +1067,43 @@ export default function Historial({ onLogout, onNavigate, initialResponsable = n
     return 'Historial de Cambios';
   };
 
+  if (!canAccessHistorial) {
+    return (
+      <div className="dashboard-layout">
+        <Topbar onLogout={onLogout} theme={isDocente() ? 'docente' : 'admin'} />
+
+        <div className="dashboard-body">
+          <Sidebar
+            activeItem={null}
+            onNavigate={onNavigate}
+            mode={isDocente() ? 'docente' : 'admin'}
+          />
+
+          <main className="main-content">
+            <div className="content-area historial-content-area">
+              <div className="historial-inner-container historial-access-denied">
+                <FiShieldOff size={36} className="historial-access-denied-icon" aria-hidden="true" />
+                <h1 className="historial-title">Acceso restringido</h1>
+                <p className="historial-access-denied-text">
+                  No tiene permisos para acceder al historial del sistema.
+                </p>
+                {onNavigate && (
+                  <button
+                    type="button"
+                    className="usuarios-state-action-btn"
+                    onClick={() => onNavigate('perfil')}
+                  >
+                    Ir a Mi Perfil
+                  </button>
+                )}
+              </div>
+            </div>
+          </main>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="dashboard-layout">
       <Topbar onLogout={onLogout} />
@@ -634,20 +1118,40 @@ export default function Historial({ onLogout, onNavigate, initialResponsable = n
                 <div className="historial-header-left">
                   <h1 className="historial-title">{getTitle()}</h1>
                   <div className="historial-tabs-row">
-                    <div className="historial-tabs">
+                    <div
+                      className="historial-tabs"
+                      role="tablist"
+                      aria-label="Secciones de historial"
+                      onKeyDown={handleTabKeyDown}
+                    >
                       <button
+                        type="button"
+                        id="historial-tab-usuarios"
+                        role="tab"
+                        aria-selected={activeTab === 'usuarios'}
+                        tabIndex={activeTab === 'usuarios' ? 0 : -1}
                         className={`historial-tab-btn ${activeTab === 'usuarios' ? 'active' : ''}`}
                         onClick={() => handleTabChange('usuarios')}
                       >
                         Usuarios
                       </button>
                       <button
+                        type="button"
+                        id="historial-tab-cambios"
+                        role="tab"
+                        aria-selected={activeTab === 'cambios'}
+                        tabIndex={activeTab === 'cambios' ? 0 : -1}
                         className={`historial-tab-btn ${activeTab === 'cambios' ? 'active' : ''}`}
                         onClick={() => handleTabChange('cambios')}
                       >
                         Cambios
                       </button>
                       <button
+                        type="button"
+                        id="historial-tab-tramites"
+                        role="tab"
+                        aria-selected={activeTab === 'tramites'}
+                        tabIndex={activeTab === 'tramites' ? 0 : -1}
                         className={`historial-tab-btn ${activeTab === 'tramites' ? 'active' : ''}`}
                         onClick={() => handleTabChange('tramites')}
                       >
@@ -666,61 +1170,95 @@ export default function Historial({ onLogout, onNavigate, initialResponsable = n
                 </div>
 
                 <div className="historial-filter-wrapper">
-                  <FilterBar
-                    availableFilters={availableFilters}
-                    appliedFilters={activeTab === 'cambios' ? appliedFilters : []}
-                    onAddFilter={handleAddFilter}
-                    onRemoveFilter={handleRemoveFilter}
-                    onSearch={(term) => {
-                      setSearchTerm(term);
-                      setCurrentPage(1);
-                    }}
-                  />
-                  <div className="historial-date-filters">
-                    <label className="historial-date-field">
-                      <span>Desde:</span>
-                      <input
-                        type="date"
-                        className="historial-date-input"
-                        value={fechaDesde}
-                        onChange={(e) => {
-                          setFechaDesde(e.target.value);
+                  {activeTab === 'usuarios' ? (
+                    <FilterBar
+                      key="usuarios-filter-bar"
+                      availableFilters={usuariosAvailableFilters}
+                      appliedFilters={usuariosAppliedFilters}
+                      onAddFilter={handleAddUsuariosFilter}
+                      onRemoveFilter={handleRemoveUsuariosFilter}
+                      searchValue={usuariosSearch}
+                      onSearch={(term) => {
+                        setUsuariosSearch(term);
+                      }}
+                    />
+                  ) : (
+                    <>
+                      <FilterBar
+                        key="cambios-filter-bar"
+                        availableFilters={availableFilters}
+                        appliedFilters={activeTab === 'cambios' ? appliedFilters : []}
+                        onAddFilter={handleAddFilter}
+                        onRemoveFilter={handleRemoveFilter}
+                        searchValue={searchTerm}
+                        onSearch={(term) => {
+                          setSearchTerm(term);
                           setCurrentPage(1);
                         }}
                       />
-                    </label>
-                    <label className="historial-date-field">
-                      <span>Hasta:</span>
-                      <input
-                        type="date"
-                        className="historial-date-input"
-                        value={fechaHasta}
-                        onChange={(e) => {
-                          setFechaHasta(e.target.value);
-                          setCurrentPage(1);
-                        }}
-                      />
-                    </label>
-                    {(fechaDesde || fechaHasta) && (
-                      <button
-                        type="button"
-                        className="historial-clear-dates-btn"
-                        onClick={() => {
-                          setFechaDesde('');
-                          setFechaHasta('');
-                          setCurrentPage(1);
-                        }}
-                      >
-                        Limpiar fechas
-                      </button>
-                    )}
-                  </div>
+                      {activeTab === 'cambios' && (
+                        <div className="historial-date-filters">
+                          <label className="historial-date-field">
+                            <span>Desde:</span>
+                            <input
+                              type="date"
+                              className="historial-date-input"
+                              value={fechaDesde}
+                              onChange={(e) => {
+                                setFechaDesde(e.target.value);
+                                setCurrentPage(1);
+                              }}
+                            />
+                          </label>
+                          <label className="historial-date-field">
+                            <span>Hasta:</span>
+                            <input
+                              type="date"
+                              className="historial-date-input"
+                              value={fechaHasta}
+                              onChange={(e) => {
+                                setFechaHasta(e.target.value);
+                                setCurrentPage(1);
+                              }}
+                            />
+                          </label>
+                          {(fechaDesde || fechaHasta) && (
+                            <button
+                              type="button"
+                              className="historial-clear-dates-btn"
+                              onClick={() => {
+                                setFechaDesde('');
+                                setFechaHasta('');
+                                setCurrentPage(1);
+                              }}
+                            >
+                              Limpiar fechas
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </>
+                  )}
                 </div>
               </div>
 
               {activeTab === 'cambios' && errorMessage && (
                 <div className="historial-error-banner" role="alert">
                   {errorMessage}
+                </div>
+              )}
+
+              {activeTab === 'usuarios' && usuariosError && (
+                <div className="historial-error-banner historial-export-error" role="alert">
+                  <span>{usuariosError}</span>
+                  <button
+                    type="button"
+                    className="historial-error-close"
+                    onClick={() => setUsuariosError(null)}
+                    aria-label="Cerrar mensaje de error"
+                  >
+                    ×
+                  </button>
                 </div>
               )}
 
@@ -738,103 +1276,160 @@ export default function Historial({ onLogout, onNavigate, initialResponsable = n
                 </div>
               )}
 
-              <div className="historial-table-container">
-                {activeTab === 'cambios' ? (
-                  <table className="historial-table">
-                    <thead>
-                      <tr>
-                        {renderSortHeader('fechaHora', 'Fecha y Hora')}
-                        {renderSortHeader('responsable', 'Responsable')}
-                        {renderSortHeader('usuarioAfectado', 'Usuario Afectado')}
-                        {renderSortHeader('categoria', 'Categoría')}
-                        {renderSortHeader('campoAfectado', 'Campo')}
-                        {renderSortHeader('valorAnterior', 'Valor Anterior')}
-                        {renderSortHeader('valorNuevo', 'Valor Nuevo')}
-                        {renderSortHeader('tipoOperacion', 'Operación')}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {isLoading ? (
+              <div
+                role="tabpanel"
+                aria-labelledby={`historial-tab-${activeTab}`}
+                className="historial-tabpanel"
+              >
+                {activeTab === 'usuarios' ? (
+                  <UsuariosHistorialTable
+                    usuarios={displayedUsuariosData}
+                    isLoading={isLoadingUsuarios}
+                    errorMessage={usuariosError}
+                    hasActiveFilters={hasActiveUsuariosFilters}
+                    onClearFilters={handleClearUsuariosFilters}
+                    onRetry={() => setUsuariosRetryTick((t) => t + 1)}
+                    sortConfig={usuariosSortConfig}
+                    onSort={handleUsuariosSort}
+                    skeletonRows={Math.min(rowsPerPage, 8)}
+                  />
+                ) : activeTab === 'cambios' ? (
+                  <div className="historial-table-container">
+                    <table className="historial-table">
+                      <thead>
                         <tr>
-                          <td colSpan={8} style={{ textAlign: 'center', padding: '24px' }}>
-                            Cargando historial de cambios...
-                          </td>
+                          {renderSortHeader('fechaHora', 'Fecha y Hora')}
+                          {renderSortHeader('responsable', 'Responsable')}
+                          {renderSortHeader('usuarioAfectado', 'Usuario Afectado')}
+                          {renderSortHeader('categoria', 'Categoría')}
+                          {renderSortHeader('campoAfectado', 'Campo')}
+                          {renderSortHeader('valorAnterior', 'Valor Anterior')}
+                          {renderSortHeader('valorNuevo', 'Valor Nuevo')}
+                          {renderSortHeader('tipoOperacion', 'Operación')}
                         </tr>
-                      ) : displayedCambiosData.length === 0 ? (
-                        <tr>
-                          <td colSpan={8} style={{ textAlign: 'center', padding: '24px' }}>
-                            No se encontraron cambios
-                          </td>
-                        </tr>
-                      ) : (
-                        displayedCambiosData.map((cambio) => {
-                          const opInfo = formatOperacion(cambio.tipoOperacion);
-                          return (
-                            <tr key={cambio.id}>
-                              <td style={{ whiteSpace: 'nowrap' }}>{formatDateTime(cambio.fechaHora)}</td>
-                              <td>{formatResponsable(cambio.usuarioResponsable)}</td>
-                              <td>{cambio.usuarioAfectadoNombreCompleto || '-'}</td>
-                              <td>{cambio.categoria || '-'}</td>
-                              <td>{cambio.campoAfectado || '-'}</td>
-                              <td className="historial-valor-cell" title={cambio.valorAnterior || ''}>
-                                {cambio.valorAnterior ?? '-'}
-                              </td>
-                              <td className="historial-valor-cell" title={cambio.valorNuevo || ''}>
-                                {cambio.valorNuevo ?? '-'}
-                              </td>
-                              <td>
-                                <span className={`historial-op-badge ${opInfo.className}`}>
-                                  {opInfo.label}
-                                </span>
-                              </td>
-                            </tr>
-                          );
-                        })
-                      )}
-                    </tbody>
-                  </table>
-                ) : activeTab === 'usuarios' ? (
-                  <table className="historial-table">
-                    <thead>
-                      <tr>
-                        <th>Usuario</th>
-                        <th>Rol</th>
-                        <th>Unidad</th>
-                        <th>Tipo de Unidad</th>
-                        <th>Último Acceso</th>
-                        <th>Estado</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td colSpan={6} style={{ textAlign: 'center', padding: '24px' }}>
-                          Próximamente: Historial de Usuarios
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        {isLoading ? (
+                          <tr>
+                            <td colSpan={8} style={{ textAlign: 'center', padding: '24px' }}>
+                              Cargando historial de cambios...
+                            </td>
+                          </tr>
+                        ) : displayedCambiosData.length === 0 ? (
+                          <tr>
+                            <td colSpan={8} style={{ textAlign: 'center', padding: '24px' }}>
+                              No se encontraron cambios
+                            </td>
+                          </tr>
+                        ) : (
+                          displayedCambiosData.map((cambio) => {
+                            const opInfo = formatOperacion(cambio.tipoOperacion);
+                            return (
+                              <tr key={cambio.id}>
+                                <td style={{ whiteSpace: 'nowrap' }}>{formatDateTime(cambio.fechaHora)}</td>
+                                <td>{formatResponsable(cambio.usuarioResponsable)}</td>
+                                <td>{cambio.usuarioAfectadoNombreCompleto || '-'}</td>
+                                <td>{cambio.categoria || '-'}</td>
+                                <td>{cambio.campoAfectado || '-'}</td>
+                                <td className="historial-valor-cell" title={cambio.valorAnterior || ''}>
+                                  {cambio.valorAnterior ?? '-'}
+                                </td>
+                                <td className="historial-valor-cell" title={cambio.valorNuevo || ''}>
+                                  {cambio.valorNuevo ?? '-'}
+                                </td>
+                                <td>
+                                  <span className={`historial-op-badge ${opInfo.className}`}>
+                                    {opInfo.label}
+                                  </span>
+                                </td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
                 ) : (
-                  <table className="historial-table">
-                    <thead>
-                      <tr>
-                        <th>N° Trámite</th>
-                        <th>Tipo</th>
-                        <th>Fecha</th>
-                        <th>Responsable</th>
-                        <th>Estado</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td colSpan={5} style={{ textAlign: 'center', padding: '24px' }}>
-                          Próximamente: Historial de Trámites
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
+                  <div className="historial-table-container">
+                    <table className="historial-table">
+                      <thead>
+                        <tr>
+                          <th>N° Trámite</th>
+                          <th>Tipo</th>
+                          <th>Fecha</th>
+                          <th>Responsable</th>
+                          <th>Estado</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td colSpan={5} style={{ textAlign: 'center', padding: '24px' }}>
+                            Próximamente: Historial de Trámites
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
                 )}
               </div>
             </div>
+
+            {activeTab === 'usuarios' && (
+              <div className="historial-pagination">
+                <span className="historial-pagination-info">
+                  {usuariosTotalElements > 0
+                    ? `${usuariosStartIndex + 1}-${usuariosEndIndex} usuarios de ${usuariosTotalElements}`
+                    : '0 usuarios'}
+                </span>
+                <div className="historial-pagination-controls">
+                  <button
+                    type="button"
+                    className="historial-page-btn"
+                    onClick={() => goToUsuariosPage(1)}
+                    disabled={usuariosCurrentPage === 1 || isLoadingUsuarios}
+                    aria-label="Primera página"
+                  >
+                    <FiChevronsLeft />
+                  </button>
+                  <button
+                    type="button"
+                    className="historial-page-btn"
+                    onClick={() => goToUsuariosPage(usuariosCurrentPage - 1)}
+                    disabled={usuariosCurrentPage === 1 || isLoadingUsuarios}
+                    aria-label="Página anterior"
+                  >
+                    <FiChevronLeft />
+                  </button>
+
+                  {renderPageButtons(usuariosCurrentPage, usuariosEffectiveTotalPages, goToUsuariosPage)}
+
+                  {usuariosEffectiveTotalPages > 3 && usuariosCurrentPage < usuariosEffectiveTotalPages - 1 && (
+                    <button type="button" className="historial-page-btn dots" disabled aria-hidden="true">
+                      ...
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    className="historial-page-btn"
+                    onClick={() => goToUsuariosPage(usuariosCurrentPage + 1)}
+                    disabled={usuariosCurrentPage >= usuariosEffectiveTotalPages || isLoadingUsuarios}
+                    aria-label="Página siguiente"
+                  >
+                    <FiChevronRight />
+                  </button>
+                  <button
+                    type="button"
+                    className="historial-page-btn"
+                    onClick={() => goToUsuariosPage(usuariosEffectiveTotalPages)}
+                    disabled={usuariosCurrentPage >= usuariosEffectiveTotalPages || isLoadingUsuarios}
+                    aria-label="Última página"
+                  >
+                    <FiChevronsRight />
+                  </button>
+                </div>
+              </div>
+            )}
 
             {activeTab === 'cambios' && (
               <div className="historial-pagination">
@@ -845,39 +1440,47 @@ export default function Historial({ onLogout, onNavigate, initialResponsable = n
                 </span>
                 <div className="historial-pagination-controls">
                   <button
+                    type="button"
                     className="historial-page-btn"
                     onClick={() => goToPage(1)}
                     disabled={currentPage === 1}
+                    aria-label="Primera página"
                   >
                     <FiChevronsLeft />
                   </button>
                   <button
+                    type="button"
                     className="historial-page-btn"
                     onClick={() => goToPage(currentPage - 1)}
                     disabled={currentPage === 1}
+                    aria-label="Página anterior"
                   >
                     <FiChevronLeft />
                   </button>
 
-                  {renderPageButtons()}
+                  {renderPageButtons(currentPage, effectiveTotalPages, goToPage)}
 
                   {effectiveTotalPages > 3 && currentPage < effectiveTotalPages - 1 && (
-                    <button className="historial-page-btn dots" disabled>
+                    <button type="button" className="historial-page-btn dots" disabled aria-hidden="true">
                       ...
                     </button>
                   )}
 
                   <button
+                    type="button"
                     className="historial-page-btn"
                     onClick={() => goToPage(currentPage + 1)}
                     disabled={currentPage === effectiveTotalPages}
+                    aria-label="Página siguiente"
                   >
                     <FiChevronRight />
                   </button>
                   <button
+                    type="button"
                     className="historial-page-btn"
                     onClick={() => goToPage(effectiveTotalPages)}
                     disabled={currentPage === effectiveTotalPages}
+                    aria-label="Última página"
                   >
                     <FiChevronsRight />
                   </button>

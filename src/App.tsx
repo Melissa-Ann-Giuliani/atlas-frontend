@@ -20,7 +20,7 @@ import ModificarCatedra from './pages/Gestion/ModificarCatedra/ModificarCatedra'
 import BajaCatedra from './pages/Gestion/BajaCatedra/BajaCatedra'
 import Vencimientos from './pages/Gestion/Vencimientos/Vencimientos'
 import Designacion from './pages/Tramites/Designacion/Designacion'
-import Historial from './pages/Historial/Historial'
+import Historial, { type HistorialTab } from './pages/Historial/Historial'
 import Perfil from './pages/Perfil/Perfil'
 
 type Page = 'inicio' | 'listado' | 'tramites' | 'designacion' | 'gestion' | 'vencimientos' | 'historial' | 'perfil' | 'docente_detalle' | 'cargo_detalle' | 'licencia_detalle' | 'modificar_docente' | 'modificar_usuario' | 'baja_usuario' | 'nuevo_usuario' | 'alta_cargo' | 'modificar_cargo' | 'baja_cargo' | 'alta_materia' | 'modificar_materia' | 'baja_materia' | 'alta_catedra' | 'modificar_catedra' | 'baja_catedra';
@@ -68,16 +68,23 @@ const getPageFromPath = (path: string): Page => {
     return isGlobalAdmin() ? 'baja_cargo' : 'gestion';
   }
 
+  if (cleanPath === 'historial' || cleanPath === 'historial/usuarios' || cleanPath === 'historial/cambios') {
+    return isDocente() ? 'perfil' : 'historial';
+  }
+
   const validPages: Page[] = ['inicio', 'listado', 'tramites', 'designacion', 'gestion', 'vencimientos', 'historial', 'perfil', 'docente_detalle', 'cargo_detalle', 'licencia_detalle', 'modificar_docente', 'modificar_usuario', 'baja_usuario', 'nuevo_usuario', 'alta_cargo', 'modificar_cargo', 'baja_cargo', 'alta_materia', 'modificar_materia', 'baja_materia', 'alta_catedra', 'modificar_catedra', 'baja_catedra'];
   const resolved = validPages.includes(cleanPath as Page) ? (cleanPath as Page) : 'inicio';
   if (resolved === 'baja_cargo' && !isGlobalAdmin()) {
     return 'gestion';
   }
+  if (resolved === 'historial' && isDocente()) {
+    return 'perfil';
+  }
   return resolved;
 };
 
 import IdleTimeoutModal from './components/IdleTimeoutModal.tsx';
-import { ATLAS_NAVIGATE_EVENT, AUTH_EXPIRED_EVENT, clearSession, isGlobalAdmin, isTokenExpired } from './utils/auth';
+import { ATLAS_NAVIGATE_EVENT, AUTH_EXPIRED_EVENT, clearSession, isDocente, isGlobalAdmin, isTokenExpired } from './utils/auth';
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
@@ -178,6 +185,12 @@ function App() {
     }
   });
 
+  const [historialInitialTab, setHistorialInitialTab] = useState<HistorialTab>(() => {
+    const cleanPath = window.location.pathname.replace(/^\/+|\/+$/g, '');
+    if (cleanPath === 'historial/usuarios') return 'usuarios';
+    return 'cambios';
+  });
+
   const updateListadoTab = (tab: 'docentes' | 'cargos' | 'licencias') => {
     setListadoTab(tab);
     sessionStorage.setItem('atlas_listado_tab', tab);
@@ -244,6 +257,7 @@ function App() {
     sessionStorage.removeItem('atlas_listado_initial_filters');
     setHistorialInitialResponsable(null);
     sessionStorage.removeItem('atlas_historial_initial_responsable');
+    setHistorialInitialTab('cambios');
     setNewUserInitialRole(null);
     setNewUserReturnPage(null);
     setAltaCargoReturnPage(null);
@@ -295,6 +309,11 @@ function App() {
 
     if (page === 'baja_cargo' && !isGlobalAdmin()) {
       setActivePage('gestion');
+      return;
+    }
+
+    if (page === 'historial' && isDocente()) {
+      setActivePage('perfil');
       return;
     }
 
@@ -419,9 +438,15 @@ function App() {
       if (data?.responsable?.id && data?.responsable?.label) {
         setHistorialInitialResponsable(data.responsable);
         sessionStorage.setItem('atlas_historial_initial_responsable', JSON.stringify(data.responsable));
+        setHistorialInitialTab('cambios');
       } else {
         setHistorialInitialResponsable(null);
         sessionStorage.removeItem('atlas_historial_initial_responsable');
+        if (data?.tab === 'usuarios' || data?.tab === 'cambios' || data?.tab === 'tramites') {
+          setHistorialInitialTab(data.tab);
+        } else {
+          setHistorialInitialTab('cambios');
+        }
       }
     }
   };
@@ -672,12 +697,16 @@ function App() {
           );
 
         case 'historial':
+          if (isDocente()) {
+            return <Perfil onLogout={handleLogout} onNavigate={handleNavigate} />;
+          }
           return (
             <Historial
-              key={historialInitialResponsable ? historialInitialResponsable.id : 'default'}
+              key={`${historialInitialTab}-${historialInitialResponsable ? historialInitialResponsable.id : 'default'}`}
               onLogout={handleLogout}
               onNavigate={handleNavigate}
               initialResponsable={historialInitialResponsable}
+              initialTab={historialInitialTab}
             />
           );
 
