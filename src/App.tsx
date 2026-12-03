@@ -68,7 +68,12 @@ const getPageFromPath = (path: string): Page => {
     return isGlobalAdmin() ? 'baja_cargo' : 'gestion';
   }
 
-  if (cleanPath === 'historial' || cleanPath === 'historial/usuarios' || cleanPath === 'historial/cambios') {
+  if (
+    cleanPath === 'historial' ||
+    cleanPath === 'historial/usuarios' ||
+    cleanPath === 'historial/cambios' ||
+    cleanPath === 'historial/tramites'
+  ) {
     return isDocente() ? 'perfil' : 'historial';
   }
 
@@ -188,6 +193,7 @@ function App() {
   const [historialInitialTab, setHistorialInitialTab] = useState<HistorialTab>(() => {
     const cleanPath = window.location.pathname.replace(/^\/+|\/+$/g, '');
     if (cleanPath === 'historial/usuarios') return 'usuarios';
+    if (cleanPath === 'historial/tramites') return 'tramites';
     return 'cambios';
   });
 
