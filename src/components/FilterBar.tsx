@@ -36,6 +36,8 @@ interface FilterBarProps {
   onAddFilter?: (filter: string) => void;
   onRemoveFilter?: (filter: string) => void;
   onSearch?: (searchTerm: string) => void;
+  searchValue?: string;
+  searchPlaceholder?: string;
   inlineTags?: boolean;
 }
 
@@ -45,6 +47,8 @@ export default function FilterBar({
   onAddFilter,
   onRemoveFilter,
   onSearch,
+  searchValue,
+  searchPlaceholder = 'Ingrese valor',
   inlineTags = false
 }: FilterBarProps) {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -182,8 +186,9 @@ export default function FilterBar({
         <div className="search-input-wrapper">
           <input
             type="text"
-            placeholder="Ingrese valor"
+            placeholder={searchPlaceholder}
             className="search-input"
+            {...(searchValue !== undefined ? { value: searchValue } : {})}
             onChange={(e) => onSearch && onSearch(e.target.value)}
           />
           <SearchIcon />
