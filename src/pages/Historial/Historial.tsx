@@ -7,6 +7,7 @@ import ExportButton from '../../components/ExportButton';
 import { FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight, FiChevronUp, FiChevronDown, FiShieldOff } from 'react-icons/fi';
 import { isAuditor, isDocente, isGlobalAdmin, isUnitAdmin } from '../../utils/auth';
 import UsuariosHistorialTable from './UsuariosHistorialTable';
+import TramitesHistorialTable from './TramitesHistorialTable';
 import {
   type PageResponse,
   type UsuarioHistorialDTO,
@@ -17,6 +18,16 @@ import {
   formatUsuarioNombre,
   getRolFilterLabel,
 } from './usuarioHistorial.types';
+import {
+  type TramiteResponseDTO,
+  type TramiteSortColumn,
+  type TramiteSortConfig,
+  ESTADO_TRAMITE_OPTIONS,
+  TIPO_TRAMITE_OPTIONS,
+  formatTramiteResponsable,
+  getEstadoTramiteLabel,
+  getTipoTramiteLabel,
+} from './tramiteHistorial.types';
 
 interface UsuarioResumen {
   id: number;
@@ -154,6 +165,24 @@ export default function Historial({
   const [usuariosError, setUsuariosError] = useState<string | null>(null);
   const [usuariosRetryTick, setUsuariosRetryTick] = useState(0);
 
+  // Trámites historial (RF-40) tab state
+  const [tramitesSearch, setTramitesSearch] = useState('');
+  const [debouncedTramitesSearch, setDebouncedTramitesSearch] = useState('');
+  const [tramitesTipo, setTramitesTipo] = useState('');
+  const [tramitesEstado, setTramitesEstado] = useState('');
+  const [tramitesResponsableId, setTramitesResponsableId] = useState('');
+  const [tramitesUnidadId, setTramitesUnidadId] = useState('');
+  const [tramitesFechaDesde, setTramitesFechaDesde] = useState('');
+  const [tramitesFechaHasta, setTramitesFechaHasta] = useState('');
+  const [tramitesPage, setTramitesPage] = useState(0);
+  const [tramitesTotalElements, setTramitesTotalElements] = useState(0);
+  const [tramitesTotalPages, setTramitesTotalPages] = useState(1);
+  const [isLoadingTramites, setIsLoadingTramites] = useState(false);
+  const [tramitesData, setTramitesData] = useState<TramiteResponseDTO[]>([]);
+  const [tramitesSortConfig, setTramitesSortConfig] = useState<TramiteSortConfig | null>(null);
+  const [tramitesError, setTramitesError] = useState<string | null>(null);
+  const [tramitesRetryTick, setTramitesRetryTick] = useState(0);
+
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setDebouncedSearchTerm(searchTerm);
@@ -173,6 +202,18 @@ export default function Historial({
     return () => window.clearTimeout(timer);
   }, [usuariosSearch]);
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedTramitesSearch((prev) => {
+        if (prev !== tramitesSearch) {
+          setTramitesPage(0);
+        }
+        return tramitesSearch;
+      });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [tramitesSearch]);
+
   const [rowsPerPage, setRowsPerPage] = useState<number>(() => {
     if (typeof window !== 'undefined') {
       return calculateRowsPerPage(window.innerHeight);
@@ -187,6 +228,7 @@ export default function Historial({
         if (prev !== nextRows) {
           setCurrentPage(1);
           setUsuariosPage(0);
+          setTramitesPage(0);
         }
         return nextRows;
       });
@@ -343,6 +385,7 @@ export default function Historial({
     setActiveTab(tab);
     setCurrentPage(1);
     setUsuariosPage(0);
+    setTramitesPage(0);
     setExportError(null);
   };
 
@@ -463,6 +506,136 @@ export default function Historial({
       usuariosEstado ||
       usuariosRol ||
       (canFilterByUnidad && usuariosUnidadId)
+  );
+
+  const tramitesAvailableFilters: FilterCategory[] = useMemo(() => {
+    const filters: FilterCategory[] = [
+      {
+        id: 'tipoTramite',
+        name: 'Tipo de trámite',
+        options: TIPO_TRAMITE_OPTIONS.map((opt) => ({
+          id: opt.value,
+          label: opt.label,
+        })),
+      },
+      {
+        id: 'estado',
+        name: 'Estado',
+        options: ESTADO_TRAMITE_OPTIONS.map((opt) => ({
+          id: opt.value,
+          label: opt.label,
+        })),
+      },
+    ];
+    if (responsablesOptions.length > 0) {
+      filters.push({
+        id: 'usuarioResponsableId',
+        name: 'Responsable',
+        options: responsablesOptions,
+      });
+    }
+    if (canFilterByUnidad && unidadesOptions.length > 0) {
+      filters.push({
+        id: 'unidadId',
+        name: 'Unidad',
+        options: unidadesOptions,
+      });
+    }
+    return filters;
+  }, [responsablesOptions, canFilterByUnidad, unidadesOptions]);
+
+  const tramitesAppliedFilters: string[] = useMemo(() => {
+    const chips: string[] = [];
+    if (tramitesTipo) {
+      chips.push(`Tipo de trámite: ${getTipoTramiteLabel(tramitesTipo)}`);
+    }
+    if (tramitesEstado) {
+      chips.push(`Estado: ${getEstadoTramiteLabel(tramitesEstado)}`);
+    }
+    if (tramitesResponsableId) {
+      const respLabel =
+        responsablesOptions.find((opt) => opt.id === tramitesResponsableId)?.label ||
+        tramitesResponsableId;
+      chips.push(`Responsable: ${respLabel}`);
+    }
+    if (canFilterByUnidad && tramitesUnidadId) {
+      const unidadLabel =
+        unidadesOptions.find((opt) => opt.id === tramitesUnidadId)?.label || tramitesUnidadId;
+      chips.push(`Unidad: ${unidadLabel}`);
+    }
+    return chips;
+  }, [
+    tramitesTipo,
+    tramitesEstado,
+    tramitesResponsableId,
+    responsablesOptions,
+    canFilterByUnidad,
+    tramitesUnidadId,
+    unidadesOptions,
+  ]);
+
+  const handleAddTramitesFilter = useCallback(
+    (newFilter: string) => {
+      const separatorIdx = newFilter.indexOf(': ');
+      if (separatorIdx === -1) return;
+      const categoryName = newFilter.slice(0, separatorIdx);
+      const optionLabel = newFilter.slice(separatorIdx + 2);
+      const category = tramitesAvailableFilters.find((c) => c.name === categoryName);
+      if (!category) return;
+      const option = category.options.find((o) => o.label === optionLabel);
+      if (!option) return;
+
+      if (category.id === 'tipoTramite') {
+        setTramitesTipo(option.id);
+      } else if (category.id === 'estado') {
+        setTramitesEstado(option.id);
+      } else if (category.id === 'usuarioResponsableId') {
+        setTramitesResponsableId(option.id);
+      } else if (category.id === 'unidadId' && canFilterByUnidad) {
+        setTramitesUnidadId(option.id);
+      }
+      setTramitesPage(0);
+    },
+    [tramitesAvailableFilters, canFilterByUnidad]
+  );
+
+  const handleRemoveTramitesFilter = useCallback((filterToRemove: string) => {
+    if (filterToRemove.startsWith('Tipo de trámite: ')) {
+      setTramitesTipo('');
+    } else if (filterToRemove.startsWith('Estado: ')) {
+      setTramitesEstado('');
+    } else if (filterToRemove.startsWith('Responsable: ')) {
+      setTramitesResponsableId('');
+    } else if (filterToRemove.startsWith('Unidad: ')) {
+      setTramitesUnidadId('');
+    }
+    setTramitesPage(0);
+  }, []);
+
+  const handleClearTramitesFilters = useCallback(() => {
+    setTramitesSearch('');
+    setDebouncedTramitesSearch('');
+    setTramitesTipo('');
+    setTramitesEstado('');
+    setTramitesResponsableId('');
+    setTramitesUnidadId('');
+    setTramitesFechaDesde('');
+    setTramitesFechaHasta('');
+    setTramitesPage(0);
+  }, []);
+
+  const hasInvalidTramitesDateRange = Boolean(
+    tramitesFechaDesde && tramitesFechaHasta && tramitesFechaDesde > tramitesFechaHasta
+  );
+
+  const hasActiveTramitesFilters = Boolean(
+    tramitesSearch.trim() ||
+      tramitesTipo ||
+      tramitesEstado ||
+      tramitesResponsableId ||
+      (canFilterByUnidad && tramitesUnidadId) ||
+      tramitesFechaDesde ||
+      tramitesFechaHasta
   );
 
   const isSorting = sortConfig !== null;
@@ -726,6 +899,163 @@ export default function Historial({
     onLogout,
   ]);
 
+  const isSortingTramites = tramitesSortConfig !== null;
+  const tramitesFetchPage = isSortingTramites ? 0 : tramitesPage;
+  const tramitesFetchSize = isSortingTramites ? 1000 : rowsPerPage;
+
+  useEffect(() => {
+    if (!canAccessHistorial || activeTab !== 'tramites' || hasInvalidTramitesDateRange) {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    const fetchTramitesHistorial = async () => {
+      setIsLoadingTramites(true);
+      setTramitesError(null);
+      try {
+        const buildTramitesParams = (pageNum: number, sizeNum: number) => {
+          const params = new URLSearchParams({
+            page: String(pageNum),
+            size: String(sizeNum),
+          });
+
+          const trimmedSearch = debouncedTramitesSearch.trim();
+          if (trimmedSearch) {
+            if (/^\d+$/.test(trimmedSearch)) {
+              params.append('docenteId', trimmedSearch);
+            } else {
+              params.append('docente', trimmedSearch);
+            }
+          }
+          if (tramitesTipo) {
+            params.append('tipoTramite', tramitesTipo);
+          }
+          if (tramitesEstado) {
+            params.append('estado', tramitesEstado);
+          }
+          if (tramitesResponsableId) {
+            params.append('usuarioResponsableId', tramitesResponsableId);
+          }
+          if (canFilterByUnidad && tramitesUnidadId) {
+            params.append('unidadId', tramitesUnidadId);
+          }
+          if (tramitesFechaDesde) {
+            params.append('fechaDesde', tramitesFechaDesde);
+          }
+          if (tramitesFechaHasta) {
+            params.append('fechaHasta', tramitesFechaHasta);
+          }
+          return params;
+        };
+
+        const token = localStorage.getItem('token');
+        const headers: HeadersInit = token ? { Authorization: `Bearer ${token}` } : {};
+        const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8081';
+
+        const response = await fetch(
+          `${apiUrl}/api/tramites?${buildTramitesParams(tramitesFetchPage, tramitesFetchSize).toString()}`,
+          { headers, signal: controller.signal }
+        );
+
+        if (response.ok) {
+          const data: PageResponse<TramiteResponseDTO> = await response.json();
+          let items = Array.isArray(data?.content) ? data.content : [];
+
+          if (isSortingTramites && (data?.totalPages || 1) > 1) {
+            const remainingPages = Array.from({ length: data.totalPages - 1 }, (_, i) => i + 1);
+            const remainingResponses = await Promise.all(
+              remainingPages.map((p) =>
+                fetch(
+                  `${apiUrl}/api/tramites?${buildTramitesParams(p, tramitesFetchSize).toString()}`,
+                  { headers, signal: controller.signal }
+                ).then((res) => (res.ok ? res.json() : { content: [] }))
+              )
+            );
+            for (const pageData of remainingResponses) {
+              if (Array.isArray(pageData?.content)) {
+                items = items.concat(pageData.content);
+              }
+            }
+          }
+
+          const totalEl = isSortingTramites
+            ? items.length
+            : typeof data?.totalElements === 'number'
+              ? data.totalElements
+              : items.length;
+          const totalPgs = isSortingTramites
+            ? Math.max(1, Math.ceil(items.length / rowsPerPage))
+            : Math.max(1, typeof data?.totalPages === 'number' ? data.totalPages : 1);
+
+          if (!isSortingTramites && tramitesFetchPage > 0 && tramitesFetchPage >= totalPgs) {
+            setTramitesPage(Math.max(0, totalPgs - 1));
+            return;
+          }
+
+          setTramitesData(items);
+          setTramitesTotalElements(totalEl);
+          setTramitesTotalPages(totalPgs);
+        } else if (response.status === 401) {
+          if (onLogout) onLogout();
+        } else if (response.status === 403) {
+          setTramitesError('No tiene permisos para consultar el historial de trámites.');
+          setTramitesData([]);
+          setTramitesTotalElements(0);
+          setTramitesTotalPages(1);
+        } else if (response.status === 400) {
+          const errBody = await response.json().catch(() => null);
+          const detail = errBody?.message || errBody?.error;
+          setTramitesError(
+            typeof detail === 'string' && detail.trim()
+              ? detail.trim()
+              : 'Los filtros ingresados no son válidos. Verifique el rango de fechas.'
+          );
+          setTramitesData([]);
+          setTramitesTotalElements(0);
+          setTramitesTotalPages(1);
+        } else {
+          setTramitesError('Ocurrió un error al cargar el historial de trámites.');
+          setTramitesData([]);
+          setTramitesTotalElements(0);
+          setTramitesTotalPages(1);
+        }
+      } catch (error: unknown) {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+        console.error('Error fetching historial de trámites:', error);
+        setTramitesError('No se pudo conectar con el servidor para obtener el historial de trámites.');
+        setTramitesData([]);
+        setTramitesTotalElements(0);
+        setTramitesTotalPages(1);
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoadingTramites(false);
+        }
+      }
+    };
+
+    fetchTramitesHistorial();
+    return () => controller.abort();
+  }, [
+    canAccessHistorial,
+    activeTab,
+    hasInvalidTramitesDateRange,
+    tramitesFetchPage,
+    tramitesFetchSize,
+    isSortingTramites,
+    rowsPerPage,
+    debouncedTramitesSearch,
+    tramitesTipo,
+    tramitesEstado,
+    tramitesResponsableId,
+    canFilterByUnidad,
+    tramitesUnidadId,
+    tramitesFechaDesde,
+    tramitesFechaHasta,
+    tramitesRetryTick,
+    onLogout,
+  ]);
+
   const exportConfig = useMemo(() => {
     const params = new URLSearchParams();
 
@@ -759,11 +1089,51 @@ export default function Historial({
     }
 
     if (activeTab === 'tramites') {
+      const trimmedTramitesSearch = tramitesSearch.trim();
+      if (trimmedTramitesSearch) {
+        if (/^\d+$/.test(trimmedTramitesSearch)) {
+          params.append('docenteId', trimmedTramitesSearch);
+          params.append('filtros', `Docente ID: ${trimmedTramitesSearch}`);
+        } else {
+          params.append('docente', trimmedTramitesSearch);
+          params.append('filtros', `Docente: ${trimmedTramitesSearch}`);
+        }
+      }
+      if (tramitesTipo) {
+        params.append('tipoTramite', tramitesTipo);
+        params.append('filtros', `Tipo de trámite: ${getTipoTramiteLabel(tramitesTipo)}`);
+      }
+      if (tramitesEstado) {
+        params.append('estado', tramitesEstado);
+        params.append('filtros', `Estado: ${getEstadoTramiteLabel(tramitesEstado)}`);
+      }
+      if (tramitesResponsableId) {
+        params.append('usuarioResponsableId', tramitesResponsableId);
+        const respLabel =
+          responsablesOptions.find((opt) => opt.id === tramitesResponsableId)?.label ||
+          tramitesResponsableId;
+        params.append('filtros', `Responsable: ${respLabel}`);
+      }
+      if (canFilterByUnidad && tramitesUnidadId) {
+        params.append('unidadId', tramitesUnidadId);
+        const unidadLabel =
+          unidadesOptions.find((opt) => opt.id === tramitesUnidadId)?.label || tramitesUnidadId;
+        params.append('filtros', `Unidad: ${unidadLabel}`);
+      }
+      if (tramitesFechaDesde) {
+        params.append('fechaDesde', tramitesFechaDesde);
+        params.append('filtros', `Desde: ${tramitesFechaDesde}`);
+      }
+      if (tramitesFechaHasta) {
+        params.append('fechaHasta', tramitesFechaHasta);
+        params.append('filtros', `Hasta: ${tramitesFechaHasta}`);
+      }
+
       return {
-        endpoint: '/api/designaciones/vencimientos/exportar',
-        fallbackBaseName: 'vencimientos_designaciones',
+        endpoint: '/api/tramites/exportar',
+        fallbackBaseName: 'historial_tramites',
         params,
-        disabled: false,
+        disabled: hasInvalidTramitesDateRange,
       };
     }
 
@@ -815,6 +1185,15 @@ export default function Historial({
     canFilterByUnidad,
     usuariosUnidadId,
     unidadesOptions,
+    responsablesOptions,
+    tramitesSearch,
+    tramitesTipo,
+    tramitesEstado,
+    tramitesResponsableId,
+    tramitesUnidadId,
+    tramitesFechaDesde,
+    tramitesFechaHasta,
+    hasInvalidTramitesDateRange,
   ]);
 
   const effectiveTotalPages = isSorting ? Math.max(1, Math.ceil(totalElements / rowsPerPage)) : totalPages;
@@ -897,6 +1276,90 @@ export default function Historial({
         : sortedUsuariosData,
     [isSortingUsuarios, sortedUsuariosData, usuariosStartIndex, rowsPerPage]
   );
+
+  const effectiveTramitesError = hasInvalidTramitesDateRange
+    ? 'La fecha "Desde" no puede ser posterior a la fecha "Hasta".'
+    : tramitesError;
+  const effectiveTramitesTotalElements = hasInvalidTramitesDateRange ? 0 : tramitesTotalElements;
+  const tramitesEffectiveTotalPages = hasInvalidTramitesDateRange
+    ? 1
+    : isSortingTramites
+      ? Math.max(1, Math.ceil(tramitesTotalElements / rowsPerPage))
+      : tramitesTotalPages;
+  const tramitesCurrentPage = tramitesPage + 1;
+  const tramitesStartIndex = tramitesPage * rowsPerPage;
+  const tramitesEndIndex = Math.min(tramitesStartIndex + rowsPerPage, effectiveTramitesTotalElements);
+
+  const handleTramitesSort = useCallback((column: TramiteSortColumn) => {
+    setTramitesSortConfig((prev) => {
+      if (!prev || prev.column !== column) {
+        return { column, direction: 'asc' };
+      }
+      if (prev.direction === 'asc') {
+        return { column, direction: 'desc' };
+      }
+      return null;
+    });
+    setTramitesPage(0);
+  }, []);
+
+  const sortedTramitesData = useMemo(() => {
+    if (!tramitesSortConfig) return tramitesData;
+
+    const { column, direction } = tramitesSortConfig;
+    const multiplier = direction === 'asc' ? 1 : -1;
+
+    return [...tramitesData].sort((a, b) => {
+      if (column === 'fechaHora') {
+        const timeA = a.fechaHora ? new Date(a.fechaHora).getTime() : NaN;
+        const timeB = b.fechaHora ? new Date(b.fechaHora).getTime() : NaN;
+        const validA = !Number.isNaN(timeA);
+        const validB = !Number.isNaN(timeB);
+        if (validA && validB) {
+          if (timeA !== timeB) return (timeA - timeB) * multiplier;
+          return (a.id - b.id) * multiplier;
+        }
+        if (validA) return -1 * multiplier;
+        if (validB) return 1 * multiplier;
+        return 0;
+      }
+
+      const getTextValue = (record: TramiteResponseDTO): string => {
+        switch (column) {
+          case 'tipoTramite':
+            return getTipoTramiteLabel(record.tipoTramite);
+          case 'estado':
+            return getEstadoTramiteLabel(record.estado);
+          case 'docente':
+            return record.docenteNombreCompleto || '';
+          case 'responsable':
+            return formatTramiteResponsable(record.usuarioResponsable);
+          case 'nroResolucion':
+            return record.nroResolucion || '';
+          case 'descripcion':
+            return record.descripcion || '';
+        }
+      };
+
+      const valA = getTextValue(a);
+      const valB = getTextValue(b);
+      return valA.localeCompare(valB, 'es', { numeric: true, sensitivity: 'base' }) * multiplier;
+    });
+  }, [tramitesData, tramitesSortConfig]);
+
+  const displayedTramitesData = useMemo(
+    () =>
+      isSortingTramites
+        ? sortedTramitesData.slice(tramitesStartIndex, tramitesStartIndex + rowsPerPage)
+        : sortedTramitesData,
+    [isSortingTramites, sortedTramitesData, tramitesStartIndex, rowsPerPage]
+  );
+
+  const goToTramitesPage = (pageOneBased: number) => {
+    if (pageOneBased >= 1 && pageOneBased <= tramitesEffectiveTotalPages) {
+      setTramitesPage(pageOneBased - 1);
+    }
+  };
 
   const goToPage = (page: number) => {
     if (page >= 1 && page <= effectiveTotalPages) {
@@ -1182,12 +1645,66 @@ export default function Historial({
                         setUsuariosSearch(term);
                       }}
                     />
+                  ) : activeTab === 'tramites' ? (
+                    <>
+                      <FilterBar
+                        key="tramites-filter-bar"
+                        availableFilters={tramitesAvailableFilters}
+                        appliedFilters={tramitesAppliedFilters}
+                        onAddFilter={handleAddTramitesFilter}
+                        onRemoveFilter={handleRemoveTramitesFilter}
+                        searchValue={tramitesSearch}
+                        searchPlaceholder="Buscar por docente o ID..."
+                        onSearch={(term) => {
+                          setTramitesSearch(term);
+                        }}
+                      />
+                      <div className="historial-date-filters">
+                        <label className="historial-date-field">
+                          <span>Desde:</span>
+                          <input
+                            type="date"
+                            className="historial-date-input"
+                            value={tramitesFechaDesde}
+                            onChange={(e) => {
+                              setTramitesFechaDesde(e.target.value);
+                              setTramitesPage(0);
+                            }}
+                          />
+                        </label>
+                        <label className="historial-date-field">
+                          <span>Hasta:</span>
+                          <input
+                            type="date"
+                            className="historial-date-input"
+                            value={tramitesFechaHasta}
+                            onChange={(e) => {
+                              setTramitesFechaHasta(e.target.value);
+                              setTramitesPage(0);
+                            }}
+                          />
+                        </label>
+                        {(tramitesFechaDesde || tramitesFechaHasta) && (
+                          <button
+                            type="button"
+                            className="historial-clear-dates-btn"
+                            onClick={() => {
+                              setTramitesFechaDesde('');
+                              setTramitesFechaHasta('');
+                              setTramitesPage(0);
+                            }}
+                          >
+                            Limpiar fechas
+                          </button>
+                        )}
+                      </div>
+                    </>
                   ) : (
                     <>
                       <FilterBar
                         key="cambios-filter-bar"
                         availableFilters={availableFilters}
-                        appliedFilters={activeTab === 'cambios' ? appliedFilters : []}
+                        appliedFilters={appliedFilters}
                         onAddFilter={handleAddFilter}
                         onRemoveFilter={handleRemoveFilter}
                         searchValue={searchTerm}
@@ -1196,47 +1713,45 @@ export default function Historial({
                           setCurrentPage(1);
                         }}
                       />
-                      {activeTab === 'cambios' && (
-                        <div className="historial-date-filters">
-                          <label className="historial-date-field">
-                            <span>Desde:</span>
-                            <input
-                              type="date"
-                              className="historial-date-input"
-                              value={fechaDesde}
-                              onChange={(e) => {
-                                setFechaDesde(e.target.value);
-                                setCurrentPage(1);
-                              }}
-                            />
-                          </label>
-                          <label className="historial-date-field">
-                            <span>Hasta:</span>
-                            <input
-                              type="date"
-                              className="historial-date-input"
-                              value={fechaHasta}
-                              onChange={(e) => {
-                                setFechaHasta(e.target.value);
-                                setCurrentPage(1);
-                              }}
-                            />
-                          </label>
-                          {(fechaDesde || fechaHasta) && (
-                            <button
-                              type="button"
-                              className="historial-clear-dates-btn"
-                              onClick={() => {
-                                setFechaDesde('');
-                                setFechaHasta('');
-                                setCurrentPage(1);
-                              }}
-                            >
-                              Limpiar fechas
-                            </button>
-                          )}
-                        </div>
-                      )}
+                      <div className="historial-date-filters">
+                        <label className="historial-date-field">
+                          <span>Desde:</span>
+                          <input
+                            type="date"
+                            className="historial-date-input"
+                            value={fechaDesde}
+                            onChange={(e) => {
+                              setFechaDesde(e.target.value);
+                              setCurrentPage(1);
+                            }}
+                          />
+                        </label>
+                        <label className="historial-date-field">
+                          <span>Hasta:</span>
+                          <input
+                            type="date"
+                            className="historial-date-input"
+                            value={fechaHasta}
+                            onChange={(e) => {
+                              setFechaHasta(e.target.value);
+                              setCurrentPage(1);
+                            }}
+                          />
+                        </label>
+                        {(fechaDesde || fechaHasta) && (
+                          <button
+                            type="button"
+                            className="historial-clear-dates-btn"
+                            onClick={() => {
+                              setFechaDesde('');
+                              setFechaHasta('');
+                              setCurrentPage(1);
+                            }}
+                          >
+                            Limpiar fechas
+                          </button>
+                        )}
+                      </div>
                     </>
                   )}
                 </div>
@@ -1259,6 +1774,22 @@ export default function Historial({
                   >
                     ×
                   </button>
+                </div>
+              )}
+
+              {activeTab === 'tramites' && effectiveTramitesError && (
+                <div className="historial-error-banner historial-export-error" role="alert">
+                  <span>{effectiveTramitesError}</span>
+                  {!hasInvalidTramitesDateRange && (
+                    <button
+                      type="button"
+                      className="historial-error-close"
+                      onClick={() => setTramitesError(null)}
+                      aria-label="Cerrar mensaje de error"
+                    >
+                      ×
+                    </button>
+                  )}
                 </div>
               )}
 
@@ -1350,26 +1881,18 @@ export default function Historial({
                     </table>
                   </div>
                 ) : (
-                  <div className="historial-table-container">
-                    <table className="historial-table">
-                      <thead>
-                        <tr>
-                          <th>N° Trámite</th>
-                          <th>Tipo</th>
-                          <th>Fecha</th>
-                          <th>Responsable</th>
-                          <th>Estado</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr>
-                          <td colSpan={5} style={{ textAlign: 'center', padding: '24px' }}>
-                            Próximamente: Historial de Trámites
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
+                  <TramitesHistorialTable
+                    tramites={hasInvalidTramitesDateRange ? [] : displayedTramitesData}
+                    isLoading={!hasInvalidTramitesDateRange && isLoadingTramites}
+                    errorMessage={effectiveTramitesError}
+                    isDateRangeError={hasInvalidTramitesDateRange}
+                    hasActiveFilters={hasActiveTramitesFilters}
+                    onClearFilters={handleClearTramitesFilters}
+                    onRetry={() => setTramitesRetryTick((t) => t + 1)}
+                    sortConfig={tramitesSortConfig}
+                    onSort={handleTramitesSort}
+                    skeletonRows={Math.min(rowsPerPage, 8)}
+                  />
                 )}
               </div>
             </div>
@@ -1480,6 +2003,63 @@ export default function Historial({
                     className="historial-page-btn"
                     onClick={() => goToPage(effectiveTotalPages)}
                     disabled={currentPage === effectiveTotalPages}
+                    aria-label="Última página"
+                  >
+                    <FiChevronsRight />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'tramites' && (
+              <div className="historial-pagination">
+                <span className="historial-pagination-info">
+                  {effectiveTramitesTotalElements > 0
+                    ? `${tramitesStartIndex + 1}-${tramitesEndIndex} trámites de ${effectiveTramitesTotalElements}`
+                    : '0 trámites'}
+                </span>
+                <div className="historial-pagination-controls">
+                  <button
+                    type="button"
+                    className="historial-page-btn"
+                    onClick={() => goToTramitesPage(1)}
+                    disabled={tramitesCurrentPage === 1 || isLoadingTramites}
+                    aria-label="Primera página"
+                  >
+                    <FiChevronsLeft />
+                  </button>
+                  <button
+                    type="button"
+                    className="historial-page-btn"
+                    onClick={() => goToTramitesPage(tramitesCurrentPage - 1)}
+                    disabled={tramitesCurrentPage === 1 || isLoadingTramites}
+                    aria-label="Página anterior"
+                  >
+                    <FiChevronLeft />
+                  </button>
+
+                  {renderPageButtons(tramitesCurrentPage, tramitesEffectiveTotalPages, goToTramitesPage)}
+
+                  {tramitesEffectiveTotalPages > 3 && tramitesCurrentPage < tramitesEffectiveTotalPages - 1 && (
+                    <button type="button" className="historial-page-btn dots" disabled aria-hidden="true">
+                      ...
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    className="historial-page-btn"
+                    onClick={() => goToTramitesPage(tramitesCurrentPage + 1)}
+                    disabled={tramitesCurrentPage >= tramitesEffectiveTotalPages || isLoadingTramites}
+                    aria-label="Página siguiente"
+                  >
+                    <FiChevronRight />
+                  </button>
+                  <button
+                    type="button"
+                    className="historial-page-btn"
+                    onClick={() => goToTramitesPage(tramitesEffectiveTotalPages)}
+                    disabled={tramitesCurrentPage >= tramitesEffectiveTotalPages || isLoadingTramites}
                     aria-label="Última página"
                   >
                     <FiChevronsRight />
