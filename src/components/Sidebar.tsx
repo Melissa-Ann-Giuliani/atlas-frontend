@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { FiHome, FiList, FiFileText, FiBookOpen, FiClock, FiHelpCircle, FiChevronsLeft, FiChevronsRight } from "react-icons/fi";
+import { isDocente } from '../utils/auth';
 import './Sidebar.css';
 
 // SVG Icons
@@ -113,10 +114,12 @@ export default function Sidebar({ activeItem, onNavigate, mode = 'admin' }: Side
               <SettingsIcon />
               <span>Gestión</span>
             </a>
-            <a href="/historial" className={`nav-item ${activeItem === 'historial' ? 'active' : ''}`} title={isCollapsed ? 'Historial' : undefined} aria-label="Historial" onClick={(e) => handleNavClick(e, 'historial')}>
-              <HistoryIcon />
-              <span>Historial</span>
-            </a>
+            {!isDocente() && (
+              <a href="/historial" className={`nav-item ${activeItem === 'historial' ? 'active' : ''}`} title={isCollapsed ? 'Historial' : undefined} aria-label="Historial" onClick={(e) => handleNavClick(e, 'historial')}>
+                <HistoryIcon />
+                <span>Historial</span>
+              </a>
+            )}
           </>
         )}
       </nav>
