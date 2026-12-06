@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import './Gestion.css';
 import Sidebar from '../../components/Sidebar';
 import Topbar from '../../components/Topbar';
+import ImportarUsuariosModal from '../../components/ImportarUsuariosModal';
 import { FiChevronRight } from 'react-icons/fi';
-import { isGlobalAdmin } from '../../utils/auth';
+import { canImportUsers, isGlobalAdmin } from '../../utils/auth';
 
 interface GestionProps {
   onLogout?: () => void;
@@ -26,6 +27,8 @@ interface GestionCardData {
 
 export default function Gestion({ onLogout, onNavigate }: GestionProps) {
   const userIsAdminGlobal = isGlobalAdmin();
+  const userCanImport = canImportUsers();
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
 
   const cards: GestionCardData[] = [
     {
@@ -68,11 +71,20 @@ export default function Gestion({ onLogout, onNavigate }: GestionProps) {
         { id: 'alta_usuario', label: 'Alta de Usuario', type: 'green', targetPage: 'nuevo_usuario' },
         { id: 'modificacion_usuario', label: 'Modificación de Usuario', type: 'blue', targetPage: 'modificar_usuario' },
         { id: 'baja_usuario', label: 'Baja de Usuario', type: 'red', targetPage: 'baja_usuario' },
+        ...(userCanImport
+          ? [{ id: 'importar_usuarios', label: 'Importar Usuarios', type: 'green' as const }]
+          : []),
       ],
     },
   ];
 
   const handleOptionClick = (option: OptionItem, cardTitle: string) => {
+    if (option.id === 'importar_usuarios') {
+      if (userCanImport) {
+        setIsImportModalOpen(true);
+      }
+      return;
+    }
     if (option.targetPage && onNavigate) {
       onNavigate(option.targetPage);
     } else if (option.id === 'alta_catedra' && onNavigate) {
@@ -224,6 +236,14 @@ export default function Gestion({ onLogout, onNavigate }: GestionProps) {
           </div>
         </main>
       </div>
+
+      {userCanImport && (
+        <ImportarUsuariosModal
+          isOpen={isImportModalOpen}
+          onClose={() => setIsImportModalOpen(false)}
+          onUnauthorized={onLogout}
+        />
+      )}
     </div>
   );
 }
