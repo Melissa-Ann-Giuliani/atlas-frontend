@@ -5,7 +5,9 @@ import 'react-datepicker/dist/react-datepicker.css';
 import '../GestionForm.css';
 import Sidebar from '../../../components/Sidebar';
 import Topbar from '../../../components/Topbar';
-import { FiChevronLeft, FiChevronDown, FiTrash2, FiCheckSquare, FiRefreshCw, FiEye, FiEyeOff, FiCalendar } from 'react-icons/fi';
+import ImportarUsuariosModal from '../../../components/ImportarUsuariosModal';
+import { canImportUsers } from '../../../utils/auth';
+import { FiChevronLeft, FiChevronDown, FiTrash2, FiCheckSquare, FiRefreshCw, FiEye, FiEyeOff, FiCalendar, FiUpload } from 'react-icons/fi';
 
 registerLocale('es', es);
 
@@ -143,6 +145,8 @@ export default function AltaUsuario({ onLogout, onNavigate, onBack, initialRol }
   const [isLoadingPassword, setIsLoadingPassword] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const userCanImport = canImportUsers();
+  const [isImportModalOpen, setIsImportModalOpen] = useState<boolean>(false);
 
   // Parse YYYY-MM-DD from formData into Date object for DatePicker
   const parseIsoToDate = (isoStr: string): Date | null => {
@@ -828,8 +832,18 @@ export default function AltaUsuario({ onLogout, onNavigate, onBack, initialRol }
             </div>
 
             <div className="gestion-container-card">
-              <div className="gestion-header">
+              <div className="gestion-header gestion-header-row">
                 <h1 className="gestion-title">Gestión</h1>
+                {userCanImport && (
+                  <button
+                    type="button"
+                    className="import-trigger-btn"
+                    onClick={() => setIsImportModalOpen(true)}
+                  >
+                    <FiUpload size={15} aria-hidden="true" />
+                    <span>Importar usuarios</span>
+                  </button>
+                )}
               </div>
 
               <div className="gestion-form-card">
@@ -1306,6 +1320,22 @@ export default function AltaUsuario({ onLogout, onNavigate, onBack, initialRol }
           </div>
         </main>
       </div>
+
+      {userCanImport && (
+        <ImportarUsuariosModal
+          isOpen={isImportModalOpen}
+          onClose={() => setIsImportModalOpen(false)}
+          onUnauthorized={onLogout}
+          onImportSuccess={(result) => {
+            setFeedback({
+              type: 'success',
+              message:
+                result.mensaje ||
+                `Se importaron ${result.totalCreados} usuarios exitosamente.`,
+            });
+          }}
+        />
+      )}
     </div>
   );
 }
