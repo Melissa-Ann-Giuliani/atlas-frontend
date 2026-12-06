@@ -4,8 +4,9 @@ import Sidebar from '../../components/Sidebar';
 import Topbar from '../../components/Topbar';
 import FilterBar, { type FilterCategory, type FilterOption } from '../../components/FilterBar';
 import ExportButton from '../../components/ExportButton';
-import { FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight, FiChevronUp, FiChevronDown, FiShieldOff } from 'react-icons/fi';
-import { isAuditor, isDocente, isGlobalAdmin, isUnitAdmin } from '../../utils/auth';
+import ImportarUsuariosModal from '../../components/ImportarUsuariosModal';
+import { FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight, FiChevronUp, FiChevronDown, FiShieldOff, FiUpload } from 'react-icons/fi';
+import { canImportUsers, isAuditor, isDocente, isGlobalAdmin, isUnitAdmin } from '../../utils/auth';
 import UsuariosHistorialTable from './UsuariosHistorialTable';
 import TramitesHistorialTable from './TramitesHistorialTable';
 import {
@@ -122,6 +123,9 @@ export default function Historial({
   const canFilterByUnidad = useMemo(() => {
     return isGlobalAdmin() || isAuditor();
   }, []);
+
+  const userCanImport = useMemo(() => canImportUsers(), []);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
 
   const [activeTab, setActiveTab] = useState<HistorialTab>(() => {
     if (initialResponsable) return 'cambios';
@@ -1629,6 +1633,16 @@ export default function Historial({
                       onUnauthorized={onLogout}
                       onError={setExportError}
                     />
+                    {activeTab === 'usuarios' && userCanImport && (
+                      <button
+                        type="button"
+                        className="import-trigger-btn"
+                        onClick={() => setIsImportModalOpen(true)}
+                      >
+                        <FiUpload size={15} aria-hidden="true" />
+                        <span>Importar usuarios</span>
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -2070,6 +2084,18 @@ export default function Historial({
           </div>
         </main>
       </div>
+
+      {userCanImport && (
+        <ImportarUsuariosModal
+          isOpen={isImportModalOpen}
+          onClose={() => setIsImportModalOpen(false)}
+          onUnauthorized={onLogout}
+          onImportSuccess={() => {
+            setUsuariosPage(0);
+            setUsuariosRetryTick((prev) => prev + 1);
+          }}
+        />
+      )}
     </div>
   );
 }

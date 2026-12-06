@@ -155,6 +155,10 @@ export const isDocente = (): boolean => {
   return upper === 'DOCENTE' || upper === 'ROLE_DOCENTE';
 };
 
+export const canImportUsers = (): boolean => {
+  return isGlobalAdmin() || isUnitAdmin();
+};
+
 export interface UserUnitInfo {
   unidadId: number | null;
   unidadNombre: string | null;

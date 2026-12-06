@@ -4,8 +4,9 @@ import Sidebar from '../../components/Sidebar';
 import Topbar from '../../components/Topbar';
 import FilterBar, { type FilterCategory, type FilterOption } from '../../components/FilterBar';
 import ExportButton from '../../components/ExportButton';
-import { FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight, FiChevronUp, FiChevronDown } from 'react-icons/fi';
-import { isUnitAdmin, getUserUnitInfo } from '../../utils/auth';
+import ImportarUsuariosModal from '../../components/ImportarUsuariosModal';
+import { FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight, FiChevronUp, FiChevronDown, FiUpload } from 'react-icons/fi';
+import { canImportUsers, isUnitAdmin, getUserUnitInfo } from '../../utils/auth';
 
 type SortDirection = 'asc' | 'desc';
 
@@ -148,6 +149,9 @@ export default function Listado({
     }
   ]);
   const [searchTerm, setSearchTerm] = useState('');
+  const userCanImport = useMemo(() => canImportUsers(), []);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [refreshTick, setRefreshTick] = useState(0);
 
   // Tab state
   const [activeTab, setActiveTab] = useState<'docentes' | 'cargos' | 'licencias'>(initialTab);
@@ -723,7 +727,7 @@ export default function Listado({
 
     fetchData();
     return () => controller.abort();
-  }, [fetchPage, fetchSize, needsAllRows, hasUnresolvedFilters, resolvedFilterQuery, selectedUnidades, selectedMaterias, materiasCatalog, searchTerm, activeTab, rowsPerPage]);
+  }, [fetchPage, fetchSize, needsAllRows, hasUnresolvedFilters, resolvedFilterQuery, selectedUnidades, selectedMaterias, materiasCatalog, searchTerm, activeTab, rowsPerPage, refreshTick]);
 
   const exportConfig = useMemo(() => {
     const params = new URLSearchParams();
@@ -1072,6 +1076,16 @@ export default function Listado({
                       onUnauthorized={onLogout}
                       onError={setExportError}
                     />
+                    {activeTab === 'docentes' && userCanImport && (
+                      <button
+                        type="button"
+                        className="import-trigger-btn"
+                        onClick={() => setIsImportModalOpen(true)}
+                      >
+                        <FiUpload size={15} aria-hidden="true" />
+                        <span>Importar usuarios</span>
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -1227,6 +1241,18 @@ export default function Listado({
           </div>
         </main>
       </div>
+
+      {userCanImport && (
+        <ImportarUsuariosModal
+          isOpen={isImportModalOpen}
+          onClose={() => setIsImportModalOpen(false)}
+          onUnauthorized={onLogout}
+          onImportSuccess={() => {
+            setCurrentPage(1);
+            setRefreshTick((prev) => prev + 1);
+          }}
+        />
+      )}
     </div>
   );
 }
