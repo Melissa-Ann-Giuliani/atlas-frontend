@@ -6,6 +6,7 @@ export const AUTH_EXPIRED_EVENT = 'atlas:auth-expired';
 export const ATLAS_NAVIGATE_EVENT = 'atlas:navigate';
 export const PROFILE_UPDATED_EVENT = 'atlas:profile-updated';
 export const USER_PROFILE_CACHE_KEY = 'atlas_user_profile_summary';
+export const USER_ROLE_STORAGE_KEY = 'atlas_user_role';
 
 const SESSION_STORAGE_KEYS = [
   'atlas_selected_docente',
@@ -59,7 +60,17 @@ export const isTokenExpired = (rawToken?: string | null): boolean => {
 
 export const clearSession = (): void => {
   localStorage.removeItem('token');
+  localStorage.removeItem(USER_ROLE_STORAGE_KEY);
   SESSION_STORAGE_KEYS.forEach((key) => sessionStorage.removeItem(key));
+};
+
+export const saveUserRoleFromLogin = (role?: unknown): void => {
+  const extracted = extractRoleString(role);
+  if (extracted) {
+    localStorage.setItem(USER_ROLE_STORAGE_KEY, extracted);
+  } else {
+    localStorage.removeItem(USER_ROLE_STORAGE_KEY);
+  }
 };
 
 export const notifyUnauthorized = (): void => {
@@ -100,16 +111,50 @@ export const installAuthFetchInterceptor = (): void => {
   };
 };
 
+const extractRoleString = (value: unknown): string | null => {
+  if (!value) return null;
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    return trimmed ? trimmed : null;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const found = extractRoleString(item);
+      if (found) return found;
+    }
+    return null;
+  }
+  if (typeof value === 'object') {
+    const rec = value as Record<string, unknown>;
+    return (
+      extractRoleString(rec.authority) ??
+      extractRoleString(rec.rol) ??
+      extractRoleString(rec.role) ??
+      extractRoleString(rec.nombre) ??
+      extractRoleString(rec.name)
+    );
+  }
+  return null;
+};
+
 export const getUserRole = (): string | null => {
   const parsed = getParsedToken();
-  if (!parsed) return null;
-  if (parsed.rol) return String(parsed.rol);
-  if (parsed.role) return String(parsed.role);
-  if (Array.isArray(parsed.roles) && parsed.roles.length > 0) return String(parsed.roles[0]);
-  if (Array.isArray(parsed.authorities) && parsed.authorities.length > 0) {
-    const auth = parsed.authorities[0];
-    return typeof auth === 'string' ? auth : auth.authority;
+  if (parsed) {
+    const fromJwt =
+      extractRoleString(parsed.rol) ??
+      extractRoleString(parsed.role) ??
+      extractRoleString(parsed.roles) ??
+      extractRoleString(parsed.authorities);
+    if (fromJwt) return fromJwt;
   }
+
+  try {
+    const stored = localStorage.getItem(USER_ROLE_STORAGE_KEY);
+    if (stored && stored.trim()) return stored.trim();
+  } catch {
+    // ignore storage errors
+  }
+
   return null;
 };
 

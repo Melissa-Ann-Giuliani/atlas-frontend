@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import certFfhaLogo from '../../assets/membrete/cert-ffha.png';
+import { saveUserRoleFromLogin, setCachedUserProfileSummary } from '../../utils/auth';
 import './Login.css';
 
 export default function Login({ onLogin }: { onLogin: () => void }) {
@@ -36,6 +37,14 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
       const data = await response.json();
       if (data.token) {
         localStorage.setItem('token', data.token);
+      }
+      saveUserRoleFromLogin(data.rol ?? data.role ?? data.roles ?? data.authorities);
+      if (data.nombre || data.apellido || data.username) {
+        setCachedUserProfileSummary({
+          nombre: data.nombre,
+          apellido: data.apellido,
+          username: data.username ?? username,
+        });
       }
       setErrorMessage('');
       onLogin();
