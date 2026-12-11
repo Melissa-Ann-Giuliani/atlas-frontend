@@ -32,6 +32,7 @@ type PerfilTargetPage =
   | 'vencimientos'
   | 'historial'
   | 'perfil'
+  | 'solicitar_licencia'
   | 'docente_detalle';
 
 interface PerfilProps {
@@ -453,8 +454,8 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
       let resolvedTipoUnidadNombre: string = tokenUnit.tipoUnidadNombre || '';
 
       try {
-        // 1. Resolve current user record from backend
-        if (resolvedId !== null) {
+        // 1. Resolve current user record from backend (skip admin-only /api/usuarios endpoints for DOCENTE)
+        if (!userIsDocente && resolvedId !== null) {
           const byIdRes = await fetch(`${apiUrl}/api/usuarios/${resolvedId}`, {
             headers,
             signal: controller.signal,
@@ -469,7 +470,7 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
           }
         }
 
-        if (!resolvedUser) {
+        if (!userIsDocente && !resolvedUser) {
           const meRes = await fetch(`${apiUrl}/api/usuarios/me`, {
             headers,
             signal: controller.signal,
@@ -484,7 +485,7 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
           }
         }
 
-        if (!resolvedUser && tokenUser.username) {
+        if (!userIsDocente && !resolvedUser && tokenUser.username) {
           const searchRes = await fetch(
             `${apiUrl}/api/usuarios?search=${encodeURIComponent(tokenUser.username)}&size=20`,
             { headers, signal: controller.signal }
@@ -1539,6 +1540,28 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
                       </div>
                     )}
                   </section>
+
+                  {/* Accesos Rápidos (Docente role) */}
+                  {userIsDocente && (
+                    <section className="perfil-card perfil-section-card">
+                      <div className="perfil-section-header">
+                        <h2 className="perfil-section-title">Accesos Rápidos</h2>
+                      </div>
+
+                      <ul className="perfil-action-list">
+                        <li>
+                          <button
+                            type="button"
+                            className="perfil-action-row"
+                            onClick={() => onNavigate?.('solicitar_licencia')}
+                          >
+                            <span>Solicitar licencia</span>
+                            <FiChevronRight className="perfil-action-chevron" aria-hidden="true" />
+                          </button>
+                        </li>
+                      </ul>
+                    </section>
+                  )}
 
                   {/* Accesos Rápidos (Admin view only) */}
                   {!showingDocenteView && (
