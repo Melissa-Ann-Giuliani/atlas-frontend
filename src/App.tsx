@@ -22,8 +22,12 @@ import Vencimientos from './pages/Gestion/Vencimientos/Vencimientos'
 import Designacion from './pages/Tramites/Designacion/Designacion'
 import Historial, { type HistorialTab } from './pages/Historial/Historial'
 import Perfil from './pages/Perfil/Perfil'
+import InicioDocente from './pages/Docente/InicioDocente/InicioDocente'
+import SolicitarLicencia from './pages/Docente/SolicitarLicencia/SolicitarLicencia'
 
-type Page = 'inicio' | 'listado' | 'tramites' | 'designacion' | 'gestion' | 'vencimientos' | 'historial' | 'perfil' | 'docente_detalle' | 'cargo_detalle' | 'licencia_detalle' | 'modificar_docente' | 'modificar_usuario' | 'baja_usuario' | 'nuevo_usuario' | 'alta_cargo' | 'modificar_cargo' | 'baja_cargo' | 'alta_materia' | 'modificar_materia' | 'baja_materia' | 'alta_catedra' | 'modificar_catedra' | 'baja_catedra';
+type Page = 'inicio' | 'listado' | 'tramites' | 'designacion' | 'gestion' | 'vencimientos' | 'historial' | 'perfil' | 'solicitar_licencia' | 'docente_detalle' | 'cargo_detalle' | 'licencia_detalle' | 'modificar_docente' | 'modificar_usuario' | 'baja_usuario' | 'nuevo_usuario' | 'alta_cargo' | 'modificar_cargo' | 'baja_cargo' | 'alta_materia' | 'modificar_materia' | 'baja_materia' | 'alta_catedra' | 'modificar_catedra' | 'baja_catedra';
+
+const DOCENTE_ALLOWED_PAGES: ReadonlySet<Page> = new Set<Page>(['inicio', 'perfil', 'solicitar_licencia']);
 
 const getPathFromPage = (page: Page): string => {
   if (page === 'docente_detalle') return 'listado/docente_detalle';
@@ -43,11 +47,28 @@ const getPathFromPage = (page: Page): string => {
   if (page === 'alta_catedra') return 'gestion/alta_catedra';
   if (page === 'modificar_catedra') return 'gestion/modificar_catedra';
   if (page === 'baja_catedra') return 'gestion/baja_catedra';
+  if (page === 'solicitar_licencia') return 'licencias/solicitar';
   return page;
 };
 
 const getPageFromPath = (path: string): Page => {
   const cleanPath = path.split('?')[0].replace(/^\/+|\/+$/g, '');
+
+  if (isDocente()) {
+    if (
+      cleanPath === 'licencias/solicitar' ||
+      cleanPath === 'solicitar-licencia' ||
+      cleanPath === 'solicitar_licencia' ||
+      cleanPath === 'licencias'
+    ) {
+      return 'solicitar_licencia';
+    }
+    if (cleanPath === 'perfil') {
+      return 'perfil';
+    }
+    return 'inicio';
+  }
+
   if (cleanPath === 'listado/docente_detalle' || cleanPath === 'listado/docente_listado') return 'docente_detalle';
   if (cleanPath === 'listado/cargo_detalle') return 'cargo_detalle';
   if (cleanPath === 'listado/licencia_detalle') return 'licencia_detalle';
@@ -69,6 +90,14 @@ const getPageFromPath = (path: string): Page => {
   }
 
   if (
+    cleanPath === 'licencias/solicitar' ||
+    cleanPath === 'solicitar-licencia' ||
+    cleanPath === 'solicitar_licencia'
+  ) {
+    return isDocente() ? 'solicitar_licencia' : 'inicio';
+  }
+
+  if (
     cleanPath === 'historial' ||
     cleanPath === 'historial/usuarios' ||
     cleanPath === 'historial/cambios' ||
@@ -77,12 +106,18 @@ const getPageFromPath = (path: string): Page => {
     return isDocente() ? 'perfil' : 'historial';
   }
 
-  const validPages: Page[] = ['inicio', 'listado', 'tramites', 'designacion', 'gestion', 'vencimientos', 'historial', 'perfil', 'docente_detalle', 'cargo_detalle', 'licencia_detalle', 'modificar_docente', 'modificar_usuario', 'baja_usuario', 'nuevo_usuario', 'alta_cargo', 'modificar_cargo', 'baja_cargo', 'alta_materia', 'modificar_materia', 'baja_materia', 'alta_catedra', 'modificar_catedra', 'baja_catedra'];
-  const resolved = validPages.includes(cleanPath as Page) ? (cleanPath as Page) : 'inicio';
+  const validPages: Page[] = ['inicio', 'listado', 'tramites', 'designacion', 'gestion', 'vencimientos', 'historial', 'perfil', 'solicitar_licencia', 'docente_detalle', 'cargo_detalle', 'licencia_detalle', 'modificar_docente', 'modificar_usuario', 'baja_usuario', 'nuevo_usuario', 'alta_cargo', 'modificar_cargo', 'baja_cargo', 'alta_materia', 'modificar_materia', 'baja_materia', 'alta_catedra', 'modificar_catedra', 'baja_catedra'];
+  const resolved = validPages.includes(cleanPath as Page) ? (cleanPath as Page) : (isDocente() ? 'perfil' : 'inicio');
   if (resolved === 'baja_cargo' && !isGlobalAdmin()) {
     return 'gestion';
   }
+  if (resolved === 'solicitar_licencia' && !isDocente()) {
+    return 'inicio';
+  }
   if (resolved === 'historial' && isDocente()) {
+    return 'perfil';
+  }
+  if (resolved === 'inicio' && isDocente()) {
     return 'perfil';
   }
   return resolved;
@@ -313,13 +348,18 @@ function App() {
       sessionStorage.removeItem('atlas_cargo_history');
     }
 
+    if (isDocente() && !DOCENTE_ALLOWED_PAGES.has(page)) {
+      setActivePage('inicio');
+      return;
+    }
+
     if (page === 'baja_cargo' && !isGlobalAdmin()) {
       setActivePage('gestion');
       return;
     }
 
-    if (page === 'historial' && isDocente()) {
-      setActivePage('perfil');
+    if (page === 'solicitar_licencia' && !isDocente()) {
+      setActivePage('inicio');
       return;
     }
 
@@ -487,12 +527,23 @@ function App() {
       vencimientos: 'Vencimientos | ATLAS',
       historial: 'Historial | ATLAS',
       perfil: 'Mi Perfil | ATLAS',
+      solicitar_licencia: 'Solicitar Licencia | ATLAS',
     };
     document.title = titles[activePage] || 'ATLAS';
   }, [isAuthenticated, activePage]);
 
   if (isAuthenticated) {
     const renderContent = () => {
+      if (isDocente()) {
+        if (activePage === 'solicitar_licencia') {
+          return <SolicitarLicencia onLogout={handleLogout} onNavigate={handleNavigate} />;
+        }
+        if (activePage === 'perfil') {
+          return <Perfil onLogout={handleLogout} onNavigate={handleNavigate} />;
+        }
+        return <InicioDocente onLogout={handleLogout} onNavigate={handleNavigate} />;
+      }
+
       switch (activePage) {
         case 'listado':
           return (
@@ -718,6 +769,12 @@ function App() {
 
         case 'perfil':
           return <Perfil onLogout={handleLogout} onNavigate={handleNavigate} />;
+
+        case 'solicitar_licencia':
+          if (!isDocente()) {
+            return <Inicio onLogout={handleLogout} onNavigate={handleNavigate} />;
+          }
+          return <SolicitarLicencia onLogout={handleLogout} onNavigate={handleNavigate} />;
 
         case 'inicio':
         default:

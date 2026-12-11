@@ -34,7 +34,7 @@ const CollapseIcon = ({ isCollapsed }: { isCollapsed: boolean }) => (
     <FiChevronsLeft size={32} />
 );
 
-export type SidebarItem = 'inicio' | 'listado' | 'tramites' | 'gestion' | 'historial';
+export type SidebarItem = 'inicio' | 'listado' | 'tramites' | 'gestion' | 'historial' | 'perfil' | 'solicitar_licencia';
 export type SidebarMode = 'admin' | 'docente';
 
 interface SidebarProps {
@@ -77,25 +77,65 @@ export default function Sidebar({ activeItem, onNavigate, mode = 'admin' }: Side
     e.preventDefault();
   };
 
+  const userIsDocente = isDocente();
+  const effectiveMode: SidebarMode = userIsDocente ? 'docente' : mode;
+
   return (
-    <aside className={`sidebar ${mode === 'docente' ? 'sidebar--docente' : ''} ${isCollapsed ? 'collapsed' : ''}`}>
+    <aside className={`sidebar ${effectiveMode === 'docente' ? 'sidebar--docente' : ''} ${isCollapsed ? 'collapsed' : ''}`}>
 
       <nav className="sidebar-nav">
-        {mode === 'docente' ? (
-          <>
-            <a href="#docente-inicio" className="nav-item" title={isCollapsed ? 'Inicio' : undefined} aria-label="Inicio" onClick={handleInactiveDocenteClick}>
-              <HomeIcon />
-              <span>Inicio</span>
-            </a>
-            <a href="#docente-licencias" className="nav-item" title={isCollapsed ? 'Licencias' : undefined} aria-label="Licencias" onClick={handleInactiveDocenteClick}>
-              <DocsIcon />
-              <span>Licencias</span>
-            </a>
-            <a href="#docente-historial" className="nav-item" title={isCollapsed ? 'Historial' : undefined} aria-label="Historial" onClick={handleInactiveDocenteClick}>
-              <HistoryIcon />
-              <span>Historial</span>
-            </a>
-          </>
+        {effectiveMode === 'docente' ? (
+          userIsDocente ? (
+            <>
+              <a
+                href="/inicio"
+                className={`nav-item ${activeItem === 'inicio' ? 'active' : ''}`}
+                title={isCollapsed ? 'Inicio' : undefined}
+                aria-label="Inicio"
+                aria-current={activeItem === 'inicio' ? 'page' : undefined}
+                onClick={(e) => handleNavClick(e, 'inicio')}
+              >
+                <HomeIcon />
+                <span>Inicio</span>
+              </a>
+              <a
+                href="/licencias/solicitar"
+                className={`nav-item ${activeItem === 'solicitar_licencia' ? 'active' : ''}`}
+                title={isCollapsed ? 'Licencias' : undefined}
+                aria-label="Licencias"
+                aria-current={activeItem === 'solicitar_licencia' ? 'page' : undefined}
+                onClick={(e) => handleNavClick(e, 'solicitar_licencia')}
+              >
+                <DocsIcon />
+                <span>Licencias</span>
+              </a>
+              <a
+                href="#docente-historial"
+                className="nav-item"
+                title={isCollapsed ? 'Historial' : undefined}
+                aria-label="Historial"
+                onClick={handleInactiveDocenteClick}
+              >
+                <HistoryIcon />
+                <span>Historial</span>
+              </a>
+            </>
+          ) : (
+            <>
+              <a href="#docente-inicio" className="nav-item" title={isCollapsed ? 'Inicio' : undefined} aria-label="Inicio" onClick={handleInactiveDocenteClick}>
+                <HomeIcon />
+                <span>Inicio</span>
+              </a>
+              <a href="#docente-licencias" className="nav-item" title={isCollapsed ? 'Licencias' : undefined} aria-label="Licencias" onClick={handleInactiveDocenteClick}>
+                <DocsIcon />
+                <span>Licencias</span>
+              </a>
+              <a href="#docente-historial" className="nav-item" title={isCollapsed ? 'Historial' : undefined} aria-label="Historial" onClick={handleInactiveDocenteClick}>
+                <HistoryIcon />
+                <span>Historial</span>
+              </a>
+            </>
+          )
         ) : (
           <>
             <a href="/inicio" className={`nav-item ${activeItem === 'inicio' ? 'active' : ''}`} title={isCollapsed ? 'Inicio' : undefined} aria-label="Inicio" onClick={(e) => handleNavClick(e, 'inicio')}>
