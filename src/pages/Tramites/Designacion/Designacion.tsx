@@ -1467,6 +1467,10 @@ export default function Designacion({
               </button>
             </nav>
 
+            {activeTab === 'licencias' ? (
+              <GestionLicencias onLogout={onLogout} />
+            ) : (
+              <>
             {/* Retroceder Link */}
             <div className="designacion-top-nav">
               <button type="button" className="designacion-back-btn" onClick={handleBack}>
@@ -1483,9 +1487,6 @@ export default function Designacion({
                 </div>
               )}
               <div className="designacion-card-scrollable">
-                {activeTab === 'licencias' ? (
-                  <GestionLicencias onLogout={onLogout} />
-                ) : (
                 <>
                 {/* =========================================================================
                     PASO 1: SELECCIÓN DE DOCENTE Y CARGO LIBRE
@@ -2355,7 +2356,6 @@ export default function Designacion({
                   </div>
                 )}
                 </>
-                )}
               </div>
 
               {/* Feedback Alert */}
@@ -2374,7 +2374,7 @@ export default function Designacion({
             </div>
 
             {/* Bottom Actions Row (Only in Step 1 and Step 2 of Designaciones) */}
-            {activeTab !== 'licencias' && step !== 'documento-generado' && (
+            {step !== 'documento-generado' && (
               <div className="designacion-actions-row">
                 {step === 'seleccion-cargo' ? (
                   <>
@@ -2434,6 +2434,8 @@ export default function Designacion({
                   </>
                 )}
               </div>
+            )}
+              </>
             )}
           </div>
         </main>

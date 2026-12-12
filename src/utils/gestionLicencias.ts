@@ -34,6 +34,7 @@ export interface PageResponse<T> {
 export interface LicenciaCargoDetalleDTO {
   id?: number;
   codigo?: number | string | null;
+  origen?: string | null;
   categoria?: string | null;
   dedicacion?: string | null;
   caracter?: string | null;
@@ -205,6 +206,29 @@ export const formatBytesDisplay = (bytes?: number | null): string => {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+};
+
+export const splitNombreCompleto = (
+  nombreCompleto?: string | null
+): { apellido: string; nombre: string } => {
+  const clean = (nombreCompleto || '').trim();
+  if (!clean) return { apellido: '', nombre: '' };
+  if (clean.includes(',')) {
+    const [ap, ...rest] = clean.split(',');
+    return { apellido: ap.trim(), nombre: rest.join(',').trim() };
+  }
+  const parts = clean.split(/\s+/);
+  if (parts.length === 1) return { apellido: parts[0], nombre: '' };
+  return {
+    apellido: parts[0],
+    nombre: parts.slice(1).join(' '),
+  };
+};
+
+export const formatDocenteCardHeading = (nombreCompleto?: string | null): string => {
+  const { apellido, nombre } = splitNombreCompleto(nombreCompleto);
+  if (apellido && nombre) return `${apellido.toUpperCase()}, ${nombre}`;
+  return (nombreCompleto || 'Sin docente').trim();
 };
 
 export const fetchSolicitudesLicencias = async (

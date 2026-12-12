@@ -1,128 +1,537 @@
-.gl-container {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
-  color: #1a241c;
-}
+/* =========================================================================
+   TRÁMITES -> LICENCIAS (3.2.0 Listado, 3.2.1 Datos, 3.2.2 Generada)
+   ========================================================================= */
 
-.gl-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.gl-title {
-  margin: 0;
-  font-size: 24px;
-  font-weight: 700;
-  color: #1a2e1c;
-}
-
-.gl-subtitle {
-  margin: 4px 0 0 0;
-  font-size: 14px;
-  color: #4f5951;
-}
-
-.gl-header-summary {
+.gl-top-bar {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+  min-height: 36px;
 }
 
-.gl-count-badge {
-  background-color: #e2ebd8;
-  color: #1e4125;
-  border: 1px solid #bfd1ad;
-  font-size: 13px;
-  font-weight: 700;
-  padding: 6px 12px;
-  border-radius: 999px;
+.gl-list-card-shell {
+  margin-top: 8px;
 }
 
-/* Filters */
-.gl-filters-panel {
-  background-color: #f6f2ea;
-  border: 1px solid #dcd2c0;
-  border-radius: 10px;
-  padding: 14px 16px;
+/* =========================================================================
+   PASO 1 (Adm.G 3.2.0): TARJETAS DE LICENCIAS PENDIENTES
+   ========================================================================= */
+.gl-cards-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 18px;
 }
 
-.gl-filters-row {
+.gl-licencia-card {
+  background-color: #ebf0e3;
+  border: 1.5px solid #6b915f;
+  border-radius: 6px;
+  padding: 18px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.gl-licencia-card:hover {
+  border-color: #3f6a3b;
+  box-shadow: 0 3px 10px rgba(26, 46, 28, 0.08);
+}
+
+.gl-licencia-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.gl-licencia-card-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.gl-licencia-card-heading {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding-bottom: 4px;
+  border-bottom: 1.5px solid #4c5a4a;
+}
+
+.gl-licencia-docente {
+  font-size: 18px;
+  font-weight: 700;
+  color: #111111;
+  letter-spacing: 0.01em;
+}
+
+.gl-licencia-depto {
+  font-size: 13.5px;
+  color: #1f291f;
+}
+
+.gl-licencia-depto strong {
+  font-weight: 700;
+  color: #111111;
+}
+
+.gl-activo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background-color: #36593b;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 5px 13px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.gl-activo-pill svg {
+  color: #a9e48c;
+  flex-shrink: 0;
+}
+
+.gl-licencia-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  font-size: 13.5px;
+  color: #1f241f;
+}
+
+.gl-licencia-card-meta strong {
+  font-weight: 700;
+  color: #111111;
+}
+
+.gl-licencia-card-actions {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+}
+
+.gl-btn-revisar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background-color: #262623;
+  color: #ffffff;
+  border: none;
+  border-radius: 5px;
+  padding: 11px 22px;
+  min-width: 122px;
+  font-family: 'DM Sans', system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.gl-btn-revisar:hover {
+  background-color: #1a2e1c;
+}
+
+.gl-btn-revisar:active {
+  transform: scale(0.98);
+}
+
+/* =========================================================================
+   PASO 2 (Adm.G 3.2.1): DATOS DE LICENCIA
+   ========================================================================= */
+.gl-datos-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 4px 6px 12px 6px;
+}
+
+.gl-datos-title {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: 34px;
+  font-weight: 400;
+  color: #1a241c;
+  margin: 0 0 6px 0;
+  display: inline-block;
+  align-self: flex-start;
+  padding-bottom: 4px;
+  border-bottom: 1.5px solid #1a241c;
+  line-height: 1.15;
+}
+
+.gl-datos-row {
   display: grid;
-  grid-template-columns: 1.6fr 1fr 1.1fr 1.1fr;
-  gap: 12px;
+  gap: 16px;
   align-items: end;
 }
 
-.gl-filters-row--secondary {
-  grid-template-columns: 1fr 1fr 2fr;
+.gl-datos-row--identity {
+  grid-template-columns: 120px 130px minmax(180px, 1fr) minmax(180px, 1fr);
 }
 
-.gl-filter-group {
+.gl-datos-row--cargo {
+  grid-template-columns: minmax(180px, 1.35fr) minmax(140px, 1fr) minmax(130px, 0.9fr) minmax(130px, 0.9fr);
+}
+
+.gl-datos-row--periodo {
+  grid-template-columns: minmax(150px, 1fr) minmax(160px, 1.05fr) minmax(130px, 0.95fr) minmax(160px, 1.05fr);
+}
+
+.gl-datos-wide {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
+  max-width: 720px;
+  width: 100%;
+}
+
+.gl-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   min-width: 0;
 }
 
-.gl-filter-label {
-  font-size: 12px;
+.gl-field-label {
+  font-size: 13px;
   font-weight: 700;
-  color: #445047;
+  color: #1e271f;
 }
 
-.gl-search-wrap {
+.gl-field-input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid #aba290;
+  border-radius: 6px;
+  background-color: #ffffff;
+  font-family: 'DM Sans', system-ui, sans-serif;
+  font-size: 13.5px;
+  color: #1b241d;
+}
+
+.gl-field-input::placeholder {
+  color: #8b8f8c;
+}
+
+.gl-field-input[readonly] {
+  background-color: #ffffff;
+  color: #1b241d;
+}
+
+.gl-field-input--editable:focus {
+  outline: none;
+  border-color: #2b5b3a;
+  box-shadow: 0 0 0 2px rgba(43, 91, 58, 0.16);
+}
+
+.gl-beige-select {
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 5px;
+  background-color: #d6c9a5;
+  color: #1a241c;
+  font-size: 13.5px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  box-sizing: border-box;
+}
+
+.gl-beige-select span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gl-beige-select svg {
+  flex-shrink: 0;
+  color: #262623;
+}
+
+.gl-date-input-wrap {
   position: relative;
   display: flex;
   align-items: center;
 }
 
-.gl-search-icon {
+.gl-field-input--date {
+  padding-right: 34px;
+}
+
+.gl-date-icon {
   position: absolute;
-  left: 11px;
-  color: #6b746d;
+  right: 11px;
+  color: #7c7f7c;
   pointer-events: none;
 }
 
-.gl-input,
-.gl-select {
+.gl-field-textarea {
   width: 100%;
   box-sizing: border-box;
-  height: 38px;
-  padding: 0 11px;
-  border: 1px solid #c6bca9;
+  padding: 10px 12px;
+  border: 1px solid #aba290;
   border-radius: 6px;
   background-color: #ffffff;
-  font-family: inherit;
+  font-family: 'DM Sans', system-ui, sans-serif;
   font-size: 13.5px;
   color: #1b241d;
+  resize: vertical;
+  line-height: 1.45;
 }
 
-.gl-input-search {
-  padding-left: 34px;
-}
-
-.gl-input:focus,
-.gl-select:focus {
+.gl-field-textarea:focus {
   outline: none;
   border-color: #2b5b3a;
-  box-shadow: 0 0 0 2px rgba(43, 91, 58, 0.14);
+  box-shadow: 0 0 0 2px rgba(43, 91, 58, 0.16);
 }
 
-.gl-filter-actions {
+.gl-adjuntos-box {
+  min-height: 104px;
+  padding: 12px 14px;
+  border: 1px solid #aba290;
+  border-radius: 6px;
+  background-color: #ffffff;
+  box-sizing: border-box;
+}
+
+.gl-adjuntos-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: flex;
-  justify-content: flex-end;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gl-adjunto-row {
+  display: flex;
   align-items: center;
 }
 
-/* Error Banner */
+.gl-adjunto-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  padding: 4px 6px;
+  border-radius: 4px;
+  font-family: 'DM Sans', system-ui, sans-serif;
+  font-size: 13.5px;
+  color: #1f2920;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.gl-adjunto-btn:hover:not(:disabled) {
+  background-color: #eef3ea;
+  color: #1f4d2d;
+  text-decoration: underline;
+}
+
+.gl-adjunto-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.gl-adjuntos-empty {
+  font-size: 13.5px;
+  color: #6d756e;
+  font-style: italic;
+}
+
+.gl-inline-error {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #991b1b;
+  font-size: 13px;
+}
+
+/* =========================================================================
+   PASO 3 (Adm.G 3.2.2): VISTA PREVIA DE LICENCIA GENERADA
+   ========================================================================= */
+.gl-preview-title-underline {
+  display: inline-block;
+  padding-bottom: 2px;
+  border-bottom: 1.5px solid #111111;
+}
+
+.gl-preview-banner {
+  margin-bottom: 14px;
+  flex-shrink: 0;
+}
+
+.gl-a4-res-header {
+  text-align: center;
+  font-size: 14.5px;
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
+}
+
+.gl-a4-footer-meta {
+  margin-top: 20px;
+  padding-top: 10px;
+  border-top: 1px solid #d4d4d4;
+  font-size: 12px;
+  color: #444444;
+  text-align: right;
+}
+
+.gl-success-banner {
+  background-color: #e6f4ea;
+  border: 1px solid #96dca9;
+  color: #16522a;
+  border-radius: 8px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13.5px;
+}
+
+.gl-success-banner-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.gl-success-banner-main > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.gl-success-banner-meta {
+  font-size: 13px;
+}
+
+.gl-success-banner-sub {
+  margin: 4px 0 0 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: #1f4d2d;
+}
+
+.gl-banner-close {
+  background: transparent;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  padding: 2px;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* =========================================================================
+   MODAL DE RECHAZO / ELIMINAR
+   ========================================================================= */
+.gl-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.48);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 1000;
+}
+
+.gl-modal-card {
+  background-color: #fcfaf6;
+  border: 1.5px solid #c8b796;
+  border-radius: 10px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22);
+  width: 100%;
+  max-width: 480px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.gl-modal-header {
+  padding: 16px 20px;
+  background-color: #f3ece0;
+  border-bottom: 1px solid #e2d7c3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gl-modal-title {
+  margin: 0;
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: 22px;
+  font-weight: 400;
+  color: #1a2e1c;
+}
+
+.gl-modal-close {
+  background: transparent;
+  border: none;
+  color: #3f4a41;
+  cursor: pointer;
+  padding: 4px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 4px;
+}
+
+.gl-modal-close:hover {
+  background-color: rgba(0, 0, 0, 0.06);
+}
+
+.gl-modal-body {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gl-modal-desc {
+  margin: 0 0 4px 0;
+  font-size: 14px;
+  color: #2d3730;
+  line-height: 1.45;
+}
+
+.gl-char-count {
+  align-self: flex-end;
+  font-size: 12px;
+  color: #6b746d;
+}
+
+.gl-modal-footer {
+  padding: 14px 20px;
+  border-top: 1px solid #e2d7c3;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  background-color: #fcfaf6;
+}
+
+/* =========================================================================
+   ESTADOS, BANNERS Y CLASES COMPARTIDAS (con RevisarLicenciaModal)
+   ========================================================================= */
 .gl-error-banner {
   background-color: #fef2f2;
   border: 1px solid #f4b6b6;
@@ -134,6 +543,7 @@
   justify-content: space-between;
   gap: 12px;
   font-size: 14px;
+  margin-bottom: 14px;
 }
 
 .gl-error-banner-left {
@@ -142,78 +552,6 @@
   gap: 8px;
 }
 
-/* Table Card */
-.gl-table-card {
-  background-color: #ffffff;
-  border: 1px solid #dcd2c0;
-  border-radius: 10px;
-  overflow: hidden;
-}
-
-.gl-table-scroll {
-  overflow-x: auto;
-}
-
-.gl-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13.5px;
-}
-
-.gl-table th,
-.gl-table td {
-  padding: 12px 14px;
-  border-bottom: 1px solid #ece6da;
-  text-align: left;
-  vertical-align: middle;
-}
-
-.gl-table th {
-  background-color: #f3eee4;
-  color: #3d483f;
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  white-space: nowrap;
-}
-
-.gl-table tbody tr:hover {
-  background-color: #faf8f3;
-}
-
-.gl-col-center {
-  text-align: center !important;
-}
-
-.gl-col-right {
-  text-align: right !important;
-}
-
-.gl-mono {
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-
-.gl-nowrap {
-  white-space: nowrap;
-}
-
-.gl-docente-cell {
-  min-width: 170px;
-}
-
-.gl-res-code {
-  font-weight: 600;
-  color: #1f3b2c;
-}
-
-.gl-muted {
-  color: #7c847d;
-  font-style: italic;
-}
-
-/* Status Badges (shared with RevisarLicenciaModal) */
 .gl-status-badge {
   display: inline-flex;
   align-items: center;
@@ -248,19 +586,6 @@
   border: 1px solid #cbd1d8;
 }
 
-.gl-adjuntos-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background-color: #e8f1eb;
-  color: #1f4d2d;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-/* Buttons (shared with RevisarLicenciaModal) */
 .gl-btn {
   display: inline-flex;
   align-items: center;
@@ -343,9 +668,8 @@
   filter: brightness(1.15);
 }
 
-/* Loading & Empty States */
 .gl-state-box {
-  padding: 44px 20px;
+  padding: 48px 20px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -383,16 +707,15 @@
   }
 }
 
-/* Pagination */
 .gl-pagination {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
-  padding: 12px 16px;
-  background-color: #f8f5ef;
-  border-top: 1px solid #ece6da;
+  padding: 14px 4px 4px 4px;
+  margin-top: 16px;
+  border-top: 1px solid #dfd5c2;
   font-size: 13px;
   color: #4c564e;
 }
@@ -429,19 +752,35 @@
   font-size: 14px;
 }
 
-@media (max-width: 1024px) {
-  .gl-filters-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@media print {
+  .gl-top-bar,
+  .gl-preview-banner,
+  .gl-modal-overlay {
+    display: none !important;
   }
+}
 
-  .gl-filters-row--secondary {
+@media (max-width: 1024px) {
+  .gl-datos-row--identity,
+  .gl-datos-row--cargo,
+  .gl-datos-row--periodo {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 640px) {
-  .gl-filters-row,
-  .gl-filters-row--secondary {
+@media (max-width: 720px) {
+  .gl-licencia-card {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .gl-licencia-card-actions {
+    justify-content: flex-end;
+  }
+
+  .gl-datos-row--identity,
+  .gl-datos-row--cargo,
+  .gl-datos-row--periodo {
     grid-template-columns: 1fr;
   }
 }
