@@ -5,11 +5,22 @@ import {
   FiCalendar,
   FiCheckCircle,
   FiClock,
+  FiEye,
+  FiPrinter,
   FiRefreshCw,
 } from 'react-icons/fi';
 import Sidebar, { type SidebarItem } from '../../../components/Sidebar';
 import Topbar from '../../../components/Topbar';
+import LicenciaComprobanteModal from '../../../components/LicenciaComprobanteModal';
+import RevisarLicenciaModal from '../../Tramites/Licencias/RevisarLicenciaModal';
 import { getCurrentUserFromToken } from '../../../utils/auth';
+import {
+  fetchLicenciaDetalle,
+  formatEstadoLicenciaLabel,
+  isLicenciaImprimible,
+  normalizeEstadoLicencia,
+  type LicenciaDetailDTO,
+} from '../../../utils/gestionLicencias';
 import './InicioDocente.css';
 
 type InicioDocenteTargetPage = SidebarItem | 'perfil';
@@ -138,6 +149,27 @@ export default function InicioDocente({ onLogout, onNavigate }: InicioDocentePro
   const [error, setError] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState<number>(0);
   const [showAvisoInfo, setShowAvisoInfo] = useState<boolean>(false);
+  const [selectedLicenciaId, setSelectedLicenciaId] = useState<number | null>(null);
+  const [printingDetalle, setPrintingDetalle] = useState<LicenciaDetailDTO | null>(null);
+  const [loadingPrintId, setLoadingPrintId] = useState<number | null>(null);
+  const [licenciaActionError, setLicenciaActionError] = useState<string | null>(null);
+
+  const handleOpenComprobante = async (licenciaId: number) => {
+    setLoadingPrintId(licenciaId);
+    setLicenciaActionError(null);
+    try {
+      const detail = await fetchLicenciaDetalle(licenciaId, undefined, onLogout);
+      setPrintingDetalle(detail);
+    } catch (err) {
+      setLicenciaActionError(
+        err instanceof Error
+          ? err.message
+          : 'No se pudo cargar el comprobante de la licencia.'
+      );
+    } finally {
+      setLoadingPrintId(null);
+    }
+  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -386,16 +418,23 @@ export default function InicioDocente({ onLogout, onNavigate }: InicioDocentePro
                       </div>
 
                       <div className="idoc-tramites-body">
+                        {licenciaActionError && (
+                          <p className="idoc-tramite-error" role="alert">
+                            {licenciaActionError}
+                          </p>
+                        )}
                         {licencias.length > 0 ? (
                           <div className="idoc-tramites-list">
-                            {licencias.slice(0, 3).map((lic, idx) => {
+                            {licencias.map((lic, idx) => {
                               const motivoLabel =
                                 lic.motivoNombre || lic.motivo || 'Licencia docente';
-                              const estadoLabel = lic.estado || 'Activa';
+                              const normEstado = normalizeEstadoLicencia(lic.estado);
+                              const estadoLabel = formatEstadoLicenciaLabel(lic.estado);
+                              const canPrint = lic.id != null && isLicenciaImprimible(lic.estado);
                               return (
                                 <div
                                   key={lic.id ?? `${motivoLabel}-${idx}`}
-                                  className="idoc-tramite-highlight"
+                                  className={`idoc-tramite-highlight idoc-tramite-highlight--${normEstado.toLowerCase()}`}
                                 >
                                   <div className="idoc-tramite-highlight-top">
                                     <span className="idoc-tramite-highlight-title">
@@ -417,10 +456,43 @@ export default function InicioDocente({ onLogout, onNavigate }: InicioDocentePro
                                         }`
                                       : ''}
                                   </p>
-                                  <span className="idoc-tramite-status">
-                                    <span className="idoc-status-dot" aria-hidden="true" />
-                                    {estadoLabel}
-                                  </span>
+                                  <div className="idoc-tramite-bottom-row">
+                                    <span className={`idoc-tramite-status idoc-tramite-status--${normEstado.toLowerCase()}`}>
+                                      <span className="idoc-status-dot" aria-hidden="true" />
+                                      {estadoLabel}
+                                    </span>
+
+                                    {lic.id != null && (
+                                      <div className="idoc-tramite-actions">
+                                        <button
+                                          type="button"
+                                          className="idoc-tramite-btn"
+                                          onClick={() => {
+                                            setLicenciaActionError(null);
+                                            setSelectedLicenciaId(lic.id!);
+                                          }}
+                                        >
+                                          <FiEye size={14} aria-hidden="true" />
+                                          <span>Ver detalle</span>
+                                        </button>
+                                        {canPrint && (
+                                          <button
+                                            type="button"
+                                            className="idoc-tramite-btn idoc-tramite-btn--print"
+                                            disabled={loadingPrintId === lic.id}
+                                            onClick={() => handleOpenComprobante(lic.id!)}
+                                          >
+                                            <FiPrinter size={14} aria-hidden="true" />
+                                            <span>
+                                              {loadingPrintId === lic.id
+                                                ? 'Cargando...'
+                                                : 'Comprobante'}
+                                            </span>
+                                          </button>
+                                        )}
+                                      </div>
+                                    )}
+                                  </div>
                                 </div>
                               );
                             })}
@@ -466,6 +538,22 @@ export default function InicioDocente({ onLogout, onNavigate }: InicioDocentePro
           </div>
         </main>
       </div>
+
+      {selectedLicenciaId !== null && (
+        <RevisarLicenciaModal
+          licenciaId={selectedLicenciaId}
+          canManage={false}
+          onClose={() => setSelectedLicenciaId(null)}
+          onLogout={onLogout}
+        />
+      )}
+
+      {printingDetalle && (
+        <LicenciaComprobanteModal
+          detalle={printingDetalle}
+          onClose={() => setPrintingDetalle(null)}
+        />
+      )}
     </div>
   );
 }
