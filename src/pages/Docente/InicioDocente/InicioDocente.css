@@ -303,6 +303,120 @@
   margin-top: 2px;
 }
 
+.idoc-tramite-status--aprobada {
+  color: #166534;
+}
+
+.idoc-tramite-status--aprobada .idoc-status-dot {
+  background-color: #16a34a;
+}
+
+.idoc-tramite-status--rechazada {
+  color: #991b1b;
+}
+
+.idoc-tramite-status--rechazada .idoc-status-dot {
+  background-color: #dc2626;
+}
+
+.idoc-tramite-status--finalizada {
+  color: #374151;
+}
+
+.idoc-tramite-status--finalizada .idoc-status-dot {
+  background-color: #6b7280;
+}
+
+.idoc-tramite-highlight--aprobada {
+  background-color: #f0fdf4;
+  border-color: #86efac;
+}
+
+.idoc-tramite-highlight--aprobada .idoc-tramite-highlight-title {
+  color: #166534;
+}
+
+.idoc-tramite-highlight--rechazada {
+  background-color: #fef2f2;
+  border-color: #fca5a5;
+}
+
+.idoc-tramite-highlight--rechazada .idoc-tramite-highlight-title {
+  color: #991b1b;
+}
+
+.idoc-tramite-highlight--finalizada {
+  background-color: #f9fafb;
+  border-color: #d1d5db;
+}
+
+.idoc-tramite-highlight--finalizada .idoc-tramite-highlight-title {
+  color: #374151;
+}
+
+.idoc-tramite-bottom-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.idoc-tramite-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.idoc-tramite-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  color: #1e293b;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.idoc-tramite-btn:hover:not(:disabled) {
+  background-color: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+.idoc-tramite-btn--print {
+  background-color: var(--docente-primary-800, #0E2F67);
+  border-color: var(--docente-primary-800, #0E2F67);
+  color: #ffffff;
+}
+
+.idoc-tramite-btn--print:hover:not(:disabled) {
+  filter: brightness(1.12);
+  background-color: var(--docente-primary-800, #0E2F67);
+}
+
+.idoc-tramite-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.idoc-tramite-error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background-color: #fef2f2;
+  border: 1px solid #f4b6b6;
+  color: #991b1b;
+  font-size: 13px;
+}
+
 .idoc-status-dot {
   width: 8px;
   height: 8px;

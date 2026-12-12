@@ -19,7 +19,7 @@ import AltaCatedra from './pages/Gestion/AltaCatedra/AltaCatedra'
 import ModificarCatedra from './pages/Gestion/ModificarCatedra/ModificarCatedra'
 import BajaCatedra from './pages/Gestion/BajaCatedra/BajaCatedra'
 import Vencimientos from './pages/Gestion/Vencimientos/Vencimientos'
-import Designacion from './pages/Tramites/Designacion/Designacion'
+import Designacion, { type TramiteTab } from './pages/Tramites/Designacion/Designacion'
 import Historial, { type HistorialTab } from './pages/Historial/Historial'
 import Perfil from './pages/Perfil/Perfil'
 import InicioDocente from './pages/Docente/InicioDocente/InicioDocente'
@@ -75,7 +75,7 @@ const getPageFromPath = (path: string): Page => {
   if (cleanPath === 'gestion/modificar_docente' || cleanPath === 'gestion/modificar_usuario') return 'modificar_usuario';
   if (cleanPath === 'gestion/baja_usuario') return 'baja_usuario';
   if (cleanPath === 'gestion/nuevo_usuario' || cleanPath === 'gestion/alta_usuario') return 'nuevo_usuario';
-  if (cleanPath === 'tramites' || cleanPath === 'tramites/designacion' || cleanPath === 'designacion') return 'tramites';
+  if (cleanPath === 'tramites' || cleanPath === 'tramites/designacion' || cleanPath === 'tramites/licencias' || cleanPath === 'designacion') return 'tramites';
   if (cleanPath === 'gestion/alta_cargo') return 'alta_cargo';
   if (cleanPath === 'gestion/modificar_cargo') return 'modificar_cargo';
   if (cleanPath === 'gestion/alta_materia') return 'alta_materia';
@@ -232,6 +232,25 @@ function App() {
     return 'cambios';
   });
 
+  const [tramitesTab, setTramitesTab] = useState<TramiteTab>(() => {
+    const cleanPath = window.location.pathname.replace(/^\/+|\/+$/g, '');
+    if (cleanPath === 'tramites/licencias') return 'licencias';
+    const saved = sessionStorage.getItem('atlas_tramites_tab');
+    if (saved === 'licencias' || saved === 'designaciones') {
+      return saved;
+    }
+    return 'designaciones';
+  });
+
+  const updateTramitesTab = (tab: TramiteTab) => {
+    setTramitesTab(tab);
+    sessionStorage.setItem('atlas_tramites_tab', tab);
+    if (activePage === 'tramites' || activePage === 'designacion') {
+      const targetUrl = tab === 'licencias' ? '/tramites/licencias' : '/tramites';
+      window.history.replaceState({ page: 'tramites', tramitesTab: tab }, '', targetUrl);
+    }
+  };
+
   const updateListadoTab = (tab: 'docentes' | 'cargos' | 'licencias') => {
     setListadoTab(tab);
     sessionStorage.setItem('atlas_listado_tab', tab);
@@ -243,11 +262,14 @@ function App() {
   useEffect(() => {
     if (!isAuthenticated) return;
     const currentPath = window.location.pathname.substring(1);
-    const targetPath = getPathFromPage(activePage);
+    const targetPath =
+      (activePage === 'tramites' || activePage === 'designacion') && tramitesTab === 'licencias'
+        ? 'tramites/licencias'
+        : getPathFromPage(activePage);
     if (currentPath !== targetPath) {
-      window.history.pushState({ page: activePage, tab: listadoTab, cargo: selectedCargo, docente: selectedDocente, licencia: selectedLicencia, cargoHistory }, '', `/${targetPath}`);
+      window.history.pushState({ page: activePage, tab: listadoTab, tramitesTab, cargo: selectedCargo, docente: selectedDocente, licencia: selectedLicencia, cargoHistory }, '', `/${targetPath}`);
     }
-  }, [isAuthenticated, activePage, listadoTab]);
+  }, [isAuthenticated, activePage, listadoTab, tramitesTab]);
 
   useEffect(() => {
     const handlePopState = (event: PopStateEvent) => {
@@ -451,9 +473,15 @@ function App() {
       if (data?.redesignacion) {
         setRedesignacionData(data);
         sessionStorage.setItem('atlas_redesignacion_data', JSON.stringify(data));
+        setTramitesTab('designaciones');
+        sessionStorage.setItem('atlas_tramites_tab', 'designaciones');
       } else {
         setRedesignacionData(null);
         sessionStorage.removeItem('atlas_redesignacion_data');
+        if (data?.tab === 'licencias' || data?.tab === 'designaciones') {
+          setTramitesTab(data.tab);
+          sessionStorage.setItem('atlas_tramites_tab', data.tab);
+        }
       }
     } else {
       setRedesignacionData(null);
@@ -750,6 +778,8 @@ function App() {
                 setRedesignacionData(null);
                 sessionStorage.removeItem('atlas_redesignacion_data');
               }}
+              initialTab={tramitesTab}
+              onTabChange={updateTramitesTab}
             />
           );
 

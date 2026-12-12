@@ -20,6 +20,7 @@ const SESSION_STORAGE_KEYS = [
   'atlas_new_user_return_page',
   'atlas_alta_cargo_return_page',
   'atlas_redesignacion_data',
+  'atlas_tramites_tab',
   USER_PROFILE_CACHE_KEY,
 ] as const;
 
@@ -178,6 +179,8 @@ export const isUnitAdmin = (): boolean => {
   return (
     upper === 'ADMIN_UNIDAD' ||
     upper === 'ROLE_ADMIN_UNIDAD' ||
+    upper === 'ADMIN_DE_UNIDAD' ||
+    upper === 'ROLE_ADMIN_DE_UNIDAD' ||
     upper === 'ADMIN DE UNIDAD' ||
     upper === 'ADMIN UNIDAD' ||
     upper === 'ADMINISTRADOR DE UNIDAD' ||

@@ -384,628 +384,653 @@ export default function SolicitarLicencia({ onLogout, onNavigate }: SolicitarLic
         <main className="main-content">
           <div className="content-area solicitar-licencia-content">
             <div className="solicitar-licencia-container">
-              {/* Header Card */}
-              <header className="sl-card sl-header-card">
-                <div className="sl-header-text">
-                  <h1 id={formHeadingId} className="sl-page-title">
+              <div className="sl-shell-card">
+                {/* Unified Banner Header */}
+                <header className="sl-card-banner">
+                  <h1 id={formHeadingId} className="sl-banner-title">
                     Solicitud de Licencia
                   </h1>
-                  <p className="sl-page-subtitle">
-                    Completá el formulario para enviar una solicitud de licencia sobre una de tus
-                    designaciones activas. La administración evaluará el pedido y te notificará su
-                    resolución.
-                  </p>
-                </div>
-              </header>
+                </header>
 
-              {/* Loading state */}
-              {isLoadingData && (
-                <section className="sl-card sl-state-card" aria-live="polite">
-                  <div className="sl-spinner" aria-hidden="true" />
-                  <p className="sl-state-text">
-                    Cargando tus designaciones activas y motivos de licencia...
-                  </p>
-                </section>
-              )}
+                <div className="sl-card-body">
+                  {/* Loading state */}
+                  {isLoadingData && (
+                    <section className="sl-state-card" aria-live="polite">
+                      <div className="sl-spinner" aria-hidden="true" />
+                      <p className="sl-state-text">
+                        Cargando tus designaciones activas y motivos de licencia...
+                      </p>
+                    </section>
+                  )}
 
-              {/* Load error state */}
-              {!isLoadingData && loadError && (
-                <section className="sl-card sl-state-card sl-state-card--error" role="alert">
-                  <FiAlertCircle className="sl-state-icon" aria-hidden="true" />
-                  <div className="sl-state-body">
-                    <h2 className="sl-state-title">No se pudieron cargar los datos necesarios</h2>
-                    <p className="sl-state-text">{loadError}</p>
-                  </div>
-                  <button
-                    type="button"
-                    className="sl-btn sl-btn-primary"
-                    onClick={() => setReloadTick((t) => t + 1)}
-                  >
-                    <FiRefreshCw aria-hidden="true" />
-                    <span>Reintentar</span>
-                  </button>
-                </section>
-              )}
-
-              {/* Success Confirmation View (201 Created) */}
-              {!isLoadingData && !loadError && createdResponse && (
-                <section
-                  className="sl-card sl-success-card"
-                  role="status"
-                  aria-live="polite"
-                >
-                  <div className="sl-success-header">
-                    <div className="sl-success-icon-wrap" aria-hidden="true">
-                      <FiCheckCircle size={32} />
-                    </div>
-                    <div>
-                      <div className="sl-success-badges">
-                        <span className="sl-badge sl-badge--pendiente">
-                          Estado: {createdResponse.estado}
-                        </span>
-                        {createdResponse.id > 0 && (
-                          <span className="sl-badge sl-badge--id">
-                            Solicitud #{createdResponse.id}
-                          </span>
-                        )}
+                  {/* Load error state */}
+                  {!isLoadingData && loadError && (
+                    <section className="sl-state-card sl-state-card--error" role="alert">
+                      <FiAlertCircle className="sl-state-icon" aria-hidden="true" />
+                      <div className="sl-state-body">
+                        <h2 className="sl-state-title">No se pudieron cargar los datos necesarios</h2>
+                        <p className="sl-state-text">{loadError}</p>
                       </div>
-                      <h2 className="sl-success-title">Solicitud enviada correctamente</h2>
-                      <p className="sl-success-message">{createdResponse.mensaje}</p>
-                    </div>
-                  </div>
+                      <button
+                        type="button"
+                        className="sl-btn sl-btn-primary"
+                        onClick={() => setReloadTick((t) => t + 1)}
+                      >
+                        <FiRefreshCw aria-hidden="true" />
+                        <span>Reintentar</span>
+                      </button>
+                    </section>
+                  )}
 
-                  <dl className="sl-summary-grid">
-                    <div className="sl-summary-item">
-                      <dt>Motivo</dt>
-                      <dd>{createdResponse.motivoNombre || selectedMotivo?.nombre || '—'}</dd>
-                    </div>
-                    <div className="sl-summary-item">
-                      <dt>Cantidad de días</dt>
-                      <dd>
-                        {createdResponse.cantidadDias}{' '}
-                        {createdResponse.cantidadDias === 1 ? 'día corrido' : 'días corridos'}
-                      </dd>
-                    </div>
-                    <div className="sl-summary-item">
-                      <dt>Fecha de inicio</dt>
-                      <dd>{formatIsoDateDisplay(createdResponse.fechaInicio)}</dd>
-                    </div>
-                    <div className="sl-summary-item">
-                      <dt>Fecha de fin estimada</dt>
-                      <dd>{formatIsoDateDisplay(createdResponse.fechaFinEstim)}</dd>
-                    </div>
-                    <div className="sl-summary-item">
-                      <dt>Archivos adjuntos</dt>
-                      <dd>
-                        {createdResponse.archivos.length > 0
-                          ? `${createdResponse.archivos.length} ${
-                              createdResponse.archivos.length === 1 ? 'archivo' : 'archivos'
-                            }`
-                          : archivos.length > 0
-                            ? `${archivos.length} ${archivos.length === 1 ? 'archivo' : 'archivos'}`
-                            : 'Sin adjuntos'}
-                      </dd>
-                    </div>
-                    {createdResponse.observaciones && (
-                      <div className="sl-summary-item sl-summary-item--full">
-                        <dt>Observaciones</dt>
-                        <dd>{createdResponse.observaciones}</dd>
-                      </div>
-                    )}
-                  </dl>
-
-                  <div className="sl-actions-row">
-                    <button
-                      type="button"
-                      className="sl-btn sl-btn-primary"
-                      onClick={() => onNavigate?.('inicio')}
+                  {/* Success Confirmation View (201 Created) */}
+                  {!isLoadingData && !loadError && createdResponse && (
+                    <section
+                      className="sl-success-view"
+                      role="status"
+                      aria-live="polite"
                     >
-                      Volver a Inicio
-                    </button>
-                  </div>
-                </section>
-              )}
-
-              {/* Form View */}
-              {!isLoadingData && !loadError && !createdResponse && (
-                <>
-                  {/* 409 Conflict Banner */}
-                  {conflictMessage && (
-                    <div className="sl-banner sl-banner--conflict" role="alert">
-                      <FiAlertTriangle className="sl-banner-icon" aria-hidden="true" />
-                      <div className="sl-banner-content">
-                        <strong>Solicitud bloqueada por conflicto</strong>
-                        <p>{conflictMessage}</p>
+                      <div className="sl-success-header">
+                        <div className="sl-success-icon-wrap" aria-hidden="true">
+                          <FiCheckCircle size={32} />
+                        </div>
+                        <div>
+                          <div className="sl-success-badges">
+                            <span className="sl-badge sl-badge--pendiente">
+                              Estado: {createdResponse.estado}
+                            </span>
+                            {createdResponse.id > 0 && (
+                              <span className="sl-badge sl-badge--id">
+                                Solicitud #{createdResponse.id}
+                              </span>
+                            )}
+                          </div>
+                          <h2 className="sl-success-title">Solicitud enviada correctamente</h2>
+                          <p className="sl-success-message">{createdResponse.mensaje}</p>
+                        </div>
                       </div>
-                    </div>
-                  )}
 
-                  {/* Generic Submit Error Banner (400 / 403 / 404 / Network) */}
-                  {submitError && (
-                    <div className="sl-banner sl-banner--error" role="alert">
-                      <FiAlertCircle className="sl-banner-icon" aria-hidden="true" />
-                      <div className="sl-banner-content">
-                        <strong>No se pudo registrar la solicitud</strong>
-                        <p>{submitError}</p>
-                      </div>
-                    </div>
-                  )}
+                      <dl className="sl-summary-grid">
+                        <div className="sl-summary-item">
+                          <dt>Motivo</dt>
+                          <dd>{createdResponse.motivoNombre || selectedMotivo?.nombre || '—'}</dd>
+                        </div>
+                        <div className="sl-summary-item">
+                          <dt>Cantidad de días</dt>
+                          <dd>
+                            {createdResponse.cantidadDias}{' '}
+                            {createdResponse.cantidadDias === 1 ? 'día corrido' : 'días corridos'}
+                          </dd>
+                        </div>
+                        <div className="sl-summary-item">
+                          <dt>Fecha de inicio</dt>
+                          <dd>{formatIsoDateDisplay(createdResponse.fechaInicio)}</dd>
+                        </div>
+                        <div className="sl-summary-item">
+                          <dt>Fecha de fin estimada</dt>
+                          <dd>{formatIsoDateDisplay(createdResponse.fechaFinEstim)}</dd>
+                        </div>
+                        <div className="sl-summary-item">
+                          <dt>Archivos adjuntos</dt>
+                          <dd>
+                            {createdResponse.archivos.length > 0
+                              ? `${createdResponse.archivos.length} ${
+                                  createdResponse.archivos.length === 1 ? 'archivo' : 'archivos'
+                                }`
+                              : archivos.length > 0
+                                ? `${archivos.length} ${archivos.length === 1 ? 'archivo' : 'archivos'}`
+                                : 'Sin adjuntos'}
+                          </dd>
+                        </div>
+                        {createdResponse.observaciones && (
+                          <div className="sl-summary-item sl-summary-item--full">
+                            <dt>Observaciones</dt>
+                            <dd>{createdResponse.observaciones}</dd>
+                          </div>
+                        )}
+                      </dl>
 
-                  {/* No Active Designaciones Banner */}
-                  {designaciones.length === 0 && (
-                    <div className="sl-banner sl-banner--warning" role="status">
-                      <FiInfo className="sl-banner-icon" aria-hidden="true" />
-                      <div className="sl-banner-content">
-                        <strong>No tenés designaciones activas disponibles</strong>
-                        <p>
-                          {totalDesignacionesEncontradas > 0
-                            ? 'Solo se pueden solicitar licencias sobre designaciones en estado Activo. Actualmente ninguna de tus designaciones se encuentra activa.'
-                            : 'No se encontraron designaciones activas asociadas a tu cuenta docente. Si creés que es un error, comunicate con administración.'}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
-                  <form
-                    className="sl-card sl-form-card"
-                    onSubmit={handleSubmit}
-                    noValidate
-                    aria-labelledby={formHeadingId}
-                  >
-                    {/* Section 1: Designación Activa */}
-                    <div className="sl-form-section">
-                      <h2 className="sl-section-title">1. Designación activa</h2>
-
-                      {useRadioCardsForDesignaciones ? (
-                        <fieldset
-                          className="sl-fieldset"
-                          disabled={isSubmitting || Boolean(conflictMessage)}
-                          aria-describedby={
-                            getVisibleError('designacionId')
-                              ? `${designacionFieldId}-error`
-                              : `${designacionFieldId}-hint`
-                          }
+                      <div className="sl-actions-row">
+                        <button
+                          type="button"
+                          className="sl-btn sl-btn-primary"
+                          onClick={() => onNavigate?.('inicio')}
                         >
-                          <legend className="sl-label">
-                            Seleccioná la designación <span aria-hidden="true">*</span>
-                          </legend>
-                          <p id={`${designacionFieldId}-hint`} className="sl-hint">
-                            Solo se muestran tus designaciones en estado Activo.
-                          </p>
+                          Volver a Inicio
+                        </button>
+                      </div>
+                    </section>
+                  )}
 
-                          <div className="sl-desig-grid">
-                            {designaciones.map((desig, idx) => {
-                              const valueStr = String(desig.designacionId);
-                              const isSelected = designacionId === valueStr;
-                              const radioId = `${designacionFieldId}-opt-${desig.designacionId}`;
-                              return (
-                                <label
-                                  key={desig.designacionId}
-                                  htmlFor={radioId}
-                                  className={`sl-desig-option ${isSelected ? 'selected' : ''}`}
+                  {/* Form View */}
+                  {!isLoadingData && !loadError && !createdResponse && (
+                    <>
+                      {/* 409 Conflict Banner */}
+                      {conflictMessage && (
+                        <div className="sl-banner sl-banner--conflict" role="alert">
+                          <FiAlertTriangle className="sl-banner-icon" aria-hidden="true" />
+                          <div className="sl-banner-content">
+                            <strong>Solicitud bloqueada por conflicto</strong>
+                            <p>{conflictMessage}</p>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Generic Submit Error Banner (400 / 403 / 404 / Network) */}
+                      {submitError && (
+                        <div className="sl-banner sl-banner--error" role="alert">
+                          <FiAlertCircle className="sl-banner-icon" aria-hidden="true" />
+                          <div className="sl-banner-content">
+                            <strong>No se pudo registrar la solicitud</strong>
+                            <p>{submitError}</p>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* No Active Designaciones Banner */}
+                      {designaciones.length === 0 && (
+                        <div className="sl-banner sl-banner--warning" role="status">
+                          <FiInfo className="sl-banner-icon" aria-hidden="true" />
+                          <div className="sl-banner-content">
+                            <strong>No tenés designaciones activas disponibles</strong>
+                            <p>
+                              {totalDesignacionesEncontradas > 0
+                                ? 'Solo se pueden solicitar licencias sobre designaciones en estado Activo. Actualmente ninguna de tus designaciones se encuentra activa.'
+                                : 'No se encontraron designaciones activas asociadas a tu cuenta docente. Si creés que es un error, comunicate con administración.'}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+
+                      <form
+                        className="sl-form"
+                        onSubmit={handleSubmit}
+                        noValidate
+                        aria-labelledby={formHeadingId}
+                      >
+                        {/* Section 1: Datos de Licencia */}
+                        <section className="sl-form-section">
+                          <div className="sl-section-header">
+                            <h2 className="sl-section-title">Datos de Licencia</h2>
+                            {designaciones.length === 1 && (
+                              <span className="sl-active-desig-chip">
+                                {formatDesignacionLabel(designaciones[0])}
+                              </span>
+                            )}
+                          </div>
+
+                          {/* 4-column primary row matching mockup */}
+                          <div className="sl-row-4">
+                            {/* Motivo */}
+                            <div className="sl-field">
+                              <label htmlFor={motivoFieldId} className="sl-label">
+                                Motivo
+                              </label>
+                              <select
+                                ref={motivoRef}
+                                id={motivoFieldId}
+                                name="motivoId"
+                                value={motivoId}
+                                required
+                                disabled={isFormBlocked || isSubmitting}
+                                aria-invalid={Boolean(getVisibleError('motivoId'))}
+                                aria-describedby={
+                                  [
+                                    maxDiasForMotivo ? `${motivoFieldId}-limit` : '',
+                                    getVisibleError('motivoId') ? `${motivoFieldId}-error` : '',
+                                  ]
+                                    .filter(Boolean)
+                                    .join(' ') || undefined
+                                }
+                                className={`sl-select-motivo ${
+                                  getVisibleError('motivoId') ? 'sl-input-invalid' : ''
+                                }`}
+                                onChange={(e) => {
+                                  setMotivoId(e.target.value);
+                                  markTouched('motivoId');
+                                }}
+                                onBlur={() => markTouched('motivoId')}
+                              >
+                                <option value="">Seleccionar...</option>
+                                {motivos.map((m) => (
+                                  <option key={m.id} value={m.id}>
+                                    {m.nombre}
+                                  </option>
+                                ))}
+                              </select>
+                              {getVisibleError('motivoId') && (
+                                <p id={`${motivoFieldId}-error`} className="sl-error-msg">
+                                  <FiAlertCircle aria-hidden="true" />
+                                  <span>{getVisibleError('motivoId')}</span>
+                                </p>
+                              )}
+                            </div>
+
+                            {/* Fecha de Comienzo */}
+                            <div className="sl-field">
+                              <label htmlFor={fechaInicioFieldId} className="sl-label">
+                                Fecha de Comienzo
+                              </label>
+                              <div className="sl-datepicker-wrap">
+                                <DatePicker
+                                  ref={fechaInicioRef}
+                                  id={fechaInicioFieldId}
+                                  name="fechaInicio"
+                                  selected={parseIsoToLocalDate(fechaInicio)}
+                                  onChange={(date: Date | null) => {
+                                    setFechaInicio(formatLocalDateToIso(date));
+                                    markTouched('fechaInicio');
+                                  }}
+                                  onBlur={() => markTouched('fechaInicio')}
+                                  dateFormat="dd/MM/yyyy"
+                                  locale="es"
+                                  placeholderText="dd/mm/aaaa"
+                                  autoComplete="off"
+                                  disabled={isFormBlocked || isSubmitting}
+                                  required
+                                  ariaInvalid={getVisibleError('fechaInicio') ? 'true' : 'false'}
+                                  ariaDescribedBy={
+                                    getVisibleError('fechaInicio')
+                                      ? `${fechaInicioFieldId}-error`
+                                      : undefined
+                                  }
+                                  className={`sl-datepicker-input ${
+                                    getVisibleError('fechaInicio') ? 'sl-input-invalid' : ''
+                                  }`}
+                                  wrapperClassName="sl-datepicker-fullwidth"
+                                />
+                                <FiCalendar className="sl-datepicker-icon" aria-hidden="true" />
+                              </div>
+                              {getVisibleError('fechaInicio') && (
+                                <p id={`${fechaInicioFieldId}-error`} className="sl-error-msg">
+                                  <FiAlertCircle aria-hidden="true" />
+                                  <span>{getVisibleError('fechaInicio')}</span>
+                                </p>
+                              )}
+                            </div>
+
+                            {/* Cantidad de días */}
+                            <div className="sl-field">
+                              <label htmlFor={cantidadDiasFieldId} className="sl-label">
+                                Cantidad de días
+                              </label>
+                              <input
+                                ref={cantidadDiasRef}
+                                id={cantidadDiasFieldId}
+                                name="cantidadDias"
+                                type="number"
+                                inputMode="numeric"
+                                min={1}
+                                max={maxDiasForMotivo}
+                                step={1}
+                                value={cantidadDias}
+                                required
+                                disabled={isFormBlocked || isSubmitting}
+                                aria-invalid={Boolean(getVisibleError('cantidadDias'))}
+                                aria-describedby={
+                                  getVisibleError('cantidadDias')
+                                    ? `${cantidadDiasFieldId}-error`
+                                    : undefined
+                                }
+                                className={getVisibleError('cantidadDias') ? 'sl-input-invalid' : ''}
+                                onChange={(e) => setCantidadDias(e.target.value)}
+                                onBlur={() => markTouched('cantidadDias')}
+                              />
+                              {getVisibleError('cantidadDias') && (
+                                <p id={`${cantidadDiasFieldId}-error`} className="sl-error-msg">
+                                  <FiAlertCircle aria-hidden="true" />
+                                  <span>{getVisibleError('cantidadDias')}</span>
+                                </p>
+                              )}
+                            </div>
+
+                            {/* Fecha Finalización */}
+                            <div className="sl-field">
+                              <label htmlFor={fechaFinFieldId} className="sl-label">
+                                Fecha Finalización
+                              </label>
+                              <div className="sl-readonly-input-wrap">
+                                <input
+                                  id={fechaFinFieldId}
+                                  name="fechaFinEstim"
+                                  type="text"
+                                  readOnly
+                                  aria-readonly="true"
+                                  value={fechaFinEstim ? formatIsoDateDisplay(fechaFinEstim) : '—'}
+                                  className="sl-readonly-input"
+                                />
+                                <FiCalendar className="sl-readonly-icon" aria-hidden="true" />
+                              </div>
+                            </div>
+                          </div>
+
+                          {maxDiasForMotivo && (
+                            <span id={`${motivoFieldId}-limit`} className="sl-motivo-limit">
+                              <FiInfo aria-hidden="true" />
+                              <span>
+                                Máximo permitido para este motivo:{' '}
+                                <strong>{maxDiasForMotivo} días corridos</strong>.
+                              </span>
+                            </span>
+                          )}
+
+                          {/* Designación activa selector (only shown when docente has multiple active designaciones) */}
+                          {designaciones.length > 1 && (
+                            <div className="sl-desig-block">
+                              {useRadioCardsForDesignaciones ? (
+                                <fieldset
+                                  className="sl-fieldset"
+                                  disabled={isSubmitting || Boolean(conflictMessage)}
+                                  aria-describedby={
+                                    getVisibleError('designacionId')
+                                      ? `${designacionFieldId}-error`
+                                      : `${designacionFieldId}-hint`
+                                  }
                                 >
-                                  <input
-                                    ref={idx === 0 ? (el) => { designacionRef.current = el; } : undefined}
-                                    id={radioId}
-                                    type="radio"
+                                  <legend className="sl-label">
+                                    Designación activa <span aria-hidden="true">*</span>
+                                  </legend>
+                                  <p id={`${designacionFieldId}-hint`} className="sl-hint">
+                                    Seleccioná sobre cuál de tus designaciones activas aplicará la
+                                    licencia.
+                                  </p>
+
+                                  <div className="sl-desig-grid">
+                                    {designaciones.map((desig, idx) => {
+                                      const valueStr = String(desig.designacionId);
+                                      const isSelected = designacionId === valueStr;
+                                      const radioId = `${designacionFieldId}-opt-${desig.designacionId}`;
+                                      return (
+                                        <label
+                                          key={desig.designacionId}
+                                          htmlFor={radioId}
+                                          className={`sl-desig-option ${isSelected ? 'selected' : ''}`}
+                                        >
+                                          <input
+                                            ref={
+                                              idx === 0
+                                                ? (el) => {
+                                                    designacionRef.current = el;
+                                                  }
+                                                : undefined
+                                            }
+                                            id={radioId}
+                                            type="radio"
+                                            name="designacionId"
+                                            value={valueStr}
+                                            checked={isSelected}
+                                            required
+                                            aria-invalid={Boolean(getVisibleError('designacionId'))}
+                                            onChange={(e) => {
+                                              setDesignacionId(e.target.value);
+                                              markTouched('designacionId');
+                                            }}
+                                          />
+                                          <div className="sl-desig-option-body">
+                                            <div className="sl-desig-option-top">
+                                              <span className="sl-desig-title">
+                                                {desig.nroCargo != null
+                                                  ? `Cargo #${desig.nroCargo}`
+                                                  : `Designación #${desig.designacionId}`}
+                                              </span>
+                                              <span className="sl-badge sl-badge--activo">
+                                                {desig.estado}
+                                              </span>
+                                            </div>
+                                            <span className="sl-desig-meta">
+                                              {[desig.categoria, desig.dedicacion, desig.caracter]
+                                                .filter(Boolean)
+                                                .join(' · ') || 'Designación docente'}
+                                            </span>
+                                            <span className="sl-desig-submeta">
+                                              {desig.nroResolucion
+                                                ? `Resolución ${desig.nroResolucion}`
+                                                : `ID #${desig.designacionId}`}
+                                              {desig.fechaInicio &&
+                                                ` · Vigencia: ${formatIsoDateDisplay(desig.fechaInicio)}${
+                                                  desig.fechaFin
+                                                    ? ` al ${formatIsoDateDisplay(desig.fechaFin)}`
+                                                    : ''
+                                                }`}
+                                            </span>
+                                          </div>
+                                        </label>
+                                      );
+                                    })}
+                                  </div>
+
+                                  {getVisibleError('designacionId') && (
+                                    <p id={`${designacionFieldId}-error`} className="sl-error-msg">
+                                      <FiAlertCircle aria-hidden="true" />
+                                      <span>{getVisibleError('designacionId')}</span>
+                                    </p>
+                                  )}
+                                </fieldset>
+                              ) : (
+                                <div className="sl-field sl-field--constrained">
+                                  <label htmlFor={designacionFieldId} className="sl-label">
+                                    Designación activa <span aria-hidden="true">*</span>
+                                  </label>
+                                  <select
+                                    ref={(el) => {
+                                      designacionRef.current = el;
+                                    }}
+                                    id={designacionFieldId}
                                     name="designacionId"
-                                    value={valueStr}
-                                    checked={isSelected}
+                                    value={designacionId}
                                     required
+                                    disabled={isFormBlocked || isSubmitting}
                                     aria-invalid={Boolean(getVisibleError('designacionId'))}
+                                    aria-describedby={
+                                      getVisibleError('designacionId')
+                                        ? `${designacionFieldId}-error`
+                                        : undefined
+                                    }
+                                    className={
+                                      getVisibleError('designacionId') ? 'sl-input-invalid' : ''
+                                    }
                                     onChange={(e) => {
                                       setDesignacionId(e.target.value);
                                       markTouched('designacionId');
                                     }}
-                                  />
-                                  <div className="sl-desig-option-body">
-                                    <div className="sl-desig-option-top">
-                                      <span className="sl-desig-title">
-                                        {desig.nroCargo != null
-                                          ? `Cargo #${desig.nroCargo}`
-                                          : `Designación #${desig.designacionId}`}
-                                      </span>
-                                      <span className="sl-badge sl-badge--activo">
-                                        {desig.estado}
-                                      </span>
-                                    </div>
-                                    <span className="sl-desig-meta">
-                                      {[desig.categoria, desig.dedicacion, desig.caracter]
-                                        .filter(Boolean)
-                                        .join(' · ') || 'Designación docente'}
-                                    </span>
-                                    <span className="sl-desig-submeta">
-                                      {desig.nroResolucion
-                                        ? `Resolución ${desig.nroResolucion}`
-                                        : `ID #${desig.designacionId}`}
-                                      {desig.fechaInicio &&
-                                        ` · Vigencia: ${formatIsoDateDisplay(desig.fechaInicio)}${
-                                          desig.fechaFin
-                                            ? ` al ${formatIsoDateDisplay(desig.fechaFin)}`
-                                            : ''
-                                        }`}
-                                    </span>
-                                  </div>
-                                </label>
-                              );
-                            })}
-                          </div>
-
-                          {getVisibleError('designacionId') && (
-                            <p id={`${designacionFieldId}-error`} className="sl-error-msg">
-                              <FiAlertCircle aria-hidden="true" />
-                              <span>{getVisibleError('designacionId')}</span>
-                            </p>
+                                    onBlur={() => markTouched('designacionId')}
+                                  >
+                                    <option value="">Seleccioná una designación...</option>
+                                    {designaciones.map((d) => (
+                                      <option key={d.designacionId} value={d.designacionId}>
+                                        {formatDesignacionLabel(d)}
+                                      </option>
+                                    ))}
+                                  </select>
+                                  {getVisibleError('designacionId') && (
+                                    <p id={`${designacionFieldId}-error`} className="sl-error-msg">
+                                      <FiAlertCircle aria-hidden="true" />
+                                      <span>{getVisibleError('designacionId')}</span>
+                                    </p>
+                                  )}
+                                </div>
+                              )}
+                            </div>
                           )}
-                        </fieldset>
-                      ) : (
-                        <div className="sl-field">
-                          <label htmlFor={designacionFieldId} className="sl-label">
-                            Designación activa <span aria-hidden="true">*</span>
-                          </label>
-                          <span id={`${designacionFieldId}-hint`} className="sl-hint">
-                            Solo se muestran tus designaciones en estado Activo.
-                          </span>
-                          <select
-                            ref={(el) => { designacionRef.current = el; }}
-                            id={designacionFieldId}
-                            name="designacionId"
-                            value={designacionId}
-                            required
-                            disabled={isFormBlocked || isSubmitting}
-                            aria-invalid={Boolean(getVisibleError('designacionId'))}
-                            aria-describedby={
-                              getVisibleError('designacionId')
-                                ? `${designacionFieldId}-hint ${designacionFieldId}-error`
-                                : `${designacionFieldId}-hint`
-                            }
-                            className={getVisibleError('designacionId') ? 'sl-input-invalid' : ''}
-                            onChange={(e) => {
-                              setDesignacionId(e.target.value);
-                              markTouched('designacionId');
-                            }}
-                            onBlur={() => markTouched('designacionId')}
-                          >
-                            <option value="">Seleccioná una designación...</option>
-                            {designaciones.map((d) => (
-                              <option key={d.designacionId} value={d.designacionId}>
-                                {formatDesignacionLabel(d)}
-                              </option>
-                            ))}
-                          </select>
-                          {getVisibleError('designacionId') && (
-                            <p id={`${designacionFieldId}-error`} className="sl-error-msg">
-                              <FiAlertCircle aria-hidden="true" />
-                              <span>{getVisibleError('designacionId')}</span>
-                            </p>
-                          )}
-                        </div>
-                      )}
-                    </div>
+                        </section>
 
-                    {/* Section 2: Detalles de la Licencia */}
-                    <div className="sl-form-section">
-                      <h2 className="sl-section-title">2. Detalles de la licencia</h2>
+                        <hr className="sl-section-divider" />
 
-                      {/* Motivo */}
-                      <div className="sl-field">
-                        <label htmlFor={motivoFieldId} className="sl-label">
-                          Motivo de licencia <span aria-hidden="true">*</span>
-                        </label>
-                        <select
-                          ref={motivoRef}
-                          id={motivoFieldId}
-                          name="motivoId"
-                          value={motivoId}
-                          required
-                          disabled={isFormBlocked || isSubmitting}
-                          aria-invalid={Boolean(getVisibleError('motivoId'))}
-                          aria-describedby={
-                            [
-                              maxDiasForMotivo ? `${motivoFieldId}-limit` : '',
-                              getVisibleError('motivoId') ? `${motivoFieldId}-error` : '',
-                            ]
-                              .filter(Boolean)
-                              .join(' ') || undefined
-                          }
-                          className={getVisibleError('motivoId') ? 'sl-input-invalid' : ''}
-                          onChange={(e) => {
-                            setMotivoId(e.target.value);
-                            markTouched('motivoId');
-                          }}
-                          onBlur={() => markTouched('motivoId')}
-                        >
-                          <option value="">Seleccioná un motivo...</option>
-                          {motivos.map((m) => (
-                            <option key={m.id} value={m.id}>
-                              {m.diasCorresp && m.diasCorresp > 0
-                                ? `${m.nombre} (máx. ${m.diasCorresp} días)`
-                                : m.nombre}
-                            </option>
-                          ))}
-                        </select>
-                        {maxDiasForMotivo && (
-                          <span id={`${motivoFieldId}-limit`} className="sl-motivo-limit">
-                            <FiInfo aria-hidden="true" />
-                            <span>
-                              Máximo permitido para este motivo:{' '}
-                              <strong>{maxDiasForMotivo} días corridos</strong>.
-                            </span>
-                          </span>
-                        )}
-                        {getVisibleError('motivoId') && (
-                          <p id={`${motivoFieldId}-error`} className="sl-error-msg">
-                            <FiAlertCircle aria-hidden="true" />
-                            <span>{getVisibleError('motivoId')}</span>
-                          </p>
-                        )}
-                      </div>
+                        {/* Section 2: Detalles Adicionales */}
+                        <section className="sl-form-section">
+                          <h2 className="sl-section-title">Detalles Adicionales</h2>
 
-                      {/* Dates & Days Row */}
-                      <div className="sl-row-3">
-                        <div className="sl-field">
-                          <label htmlFor={fechaInicioFieldId} className="sl-label">
-                            Fecha de inicio <span aria-hidden="true">*</span>
-                          </label>
-                          <div className="sl-datepicker-wrap">
-                            <DatePicker
-                              ref={fechaInicioRef}
-                              id={fechaInicioFieldId}
-                              name="fechaInicio"
-                              selected={parseIsoToLocalDate(fechaInicio)}
-                              onChange={(date: Date | null) => {
-                                setFechaInicio(formatLocalDateToIso(date));
-                                markTouched('fechaInicio');
-                              }}
-                              onBlur={() => markTouched('fechaInicio')}
-                              dateFormat="dd/MM/yyyy"
-                              locale="es"
-                              placeholderText="dd/mm/aaaa"
-                              autoComplete="off"
+                          <div className="sl-field sl-field--constrained">
+                            <div className="sl-label-row">
+                              <label htmlFor={observacionesFieldId} className="sl-label">
+                                Observaciones o Comentarios
+                              </label>
+                              <span
+                                className={`sl-char-count ${
+                                  observaciones.length > MAX_OBSERVACIONES_LENGTH
+                                    ? 'over-limit'
+                                    : ''
+                                }`}
+                              >
+                                {observaciones.length} / {MAX_OBSERVACIONES_LENGTH}
+                              </span>
+                            </div>
+                            <textarea
+                              ref={observacionesRef}
+                              id={observacionesFieldId}
+                              name="observaciones"
+                              rows={3}
+                              maxLength={MAX_OBSERVACIONES_LENGTH}
+                              placeholder="Ingrese posible comentario detallando la solicitud si es necesario..."
+                              value={observaciones}
                               disabled={isFormBlocked || isSubmitting}
-                              required
-                              ariaInvalid={getVisibleError('fechaInicio') ? 'true' : 'false'}
-                              ariaDescribedBy={
-                                getVisibleError('fechaInicio')
-                                  ? `${fechaInicioFieldId}-error`
+                              aria-invalid={Boolean(getVisibleError('observaciones'))}
+                              aria-describedby={
+                                getVisibleError('observaciones')
+                                  ? `${observacionesFieldId}-error`
                                   : undefined
                               }
-                              className={`sl-datepicker-input ${
-                                getVisibleError('fechaInicio') ? 'sl-input-invalid' : ''
-                              }`}
-                              wrapperClassName="sl-datepicker-fullwidth"
+                              className={
+                                getVisibleError('observaciones') ? 'sl-input-invalid' : ''
+                              }
+                              onChange={(e) => setObservaciones(e.target.value)}
+                              onBlur={() => markTouched('observaciones')}
                             />
-                            <FiCalendar className="sl-datepicker-icon" aria-hidden="true" />
-                          </div>
-                          {getVisibleError('fechaInicio') && (
-                            <p id={`${fechaInicioFieldId}-error`} className="sl-error-msg">
-                              <FiAlertCircle aria-hidden="true" />
-                              <span>{getVisibleError('fechaInicio')}</span>
-                            </p>
-                          )}
-                        </div>
-
-                        <div className="sl-field">
-                          <label htmlFor={cantidadDiasFieldId} className="sl-label">
-                            Cantidad de días <span aria-hidden="true">*</span>
-                          </label>
-                          <input
-                            ref={cantidadDiasRef}
-                            id={cantidadDiasFieldId}
-                            name="cantidadDias"
-                            type="number"
-                            inputMode="numeric"
-                            min={1}
-                            max={maxDiasForMotivo}
-                            step={1}
-                            value={cantidadDias}
-                            required
-                            disabled={isFormBlocked || isSubmitting}
-                            aria-invalid={Boolean(getVisibleError('cantidadDias'))}
-                            aria-describedby={
-                              getVisibleError('cantidadDias')
-                                ? `${cantidadDiasFieldId}-error`
-                                : undefined
-                            }
-                            className={getVisibleError('cantidadDias') ? 'sl-input-invalid' : ''}
-                            onChange={(e) => setCantidadDias(e.target.value)}
-                            onBlur={() => markTouched('cantidadDias')}
-                          />
-                          {getVisibleError('cantidadDias') && (
-                            <p id={`${cantidadDiasFieldId}-error`} className="sl-error-msg">
-                              <FiAlertCircle aria-hidden="true" />
-                              <span>{getVisibleError('cantidadDias')}</span>
-                            </p>
-                          )}
-                        </div>
-
-                        <div className="sl-field">
-                          <label htmlFor={fechaFinFieldId} className="sl-label">
-                            Fecha de fin estimada
-                          </label>
-                          <div className="sl-readonly-input-wrap">
-                            <FiCalendar className="sl-readonly-icon" aria-hidden="true" />
-                            <input
-                              id={fechaFinFieldId}
-                              name="fechaFinEstim"
-                              type="text"
-                              readOnly
-                              aria-readonly="true"
-                              aria-describedby={`${fechaFinFieldId}-hint`}
-                              value={fechaFinEstim ? formatIsoDateDisplay(fechaFinEstim) : '—'}
-                              className="sl-readonly-input"
-                            />
-                          </div>
-                          <span id={`${fechaFinFieldId}-hint`} className="sl-hint">
-                            Calculada automáticamente en días corridos.
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Observaciones */}
-                      <div className="sl-field">
-                        <div className="sl-label-row">
-                          <label htmlFor={observacionesFieldId} className="sl-label">
-                            Observaciones <span className="sl-optional-tag">(opcional)</span>
-                          </label>
-                          <span
-                            className={`sl-char-count ${
-                              observaciones.length > MAX_OBSERVACIONES_LENGTH ? 'over-limit' : ''
-                            }`}
-                          >
-                            {observaciones.length} / {MAX_OBSERVACIONES_LENGTH}
-                          </span>
-                        </div>
-                        <textarea
-                          ref={observacionesRef}
-                          id={observacionesFieldId}
-                          name="observaciones"
-                          rows={4}
-                          maxLength={MAX_OBSERVACIONES_LENGTH}
-                          placeholder="Agregá aclaraciones o detalles relevantes para administración..."
-                          value={observaciones}
-                          disabled={isFormBlocked || isSubmitting}
-                          aria-invalid={Boolean(getVisibleError('observaciones'))}
-                          aria-describedby={
-                            getVisibleError('observaciones')
-                              ? `${observacionesFieldId}-error`
-                              : undefined
-                          }
-                          className={getVisibleError('observaciones') ? 'sl-input-invalid' : ''}
-                          onChange={(e) => setObservaciones(e.target.value)}
-                          onBlur={() => markTouched('observaciones')}
-                        />
-                        {getVisibleError('observaciones') && (
-                          <p id={`${observacionesFieldId}-error`} className="sl-error-msg">
-                            <FiAlertCircle aria-hidden="true" />
-                            <span>{getVisibleError('observaciones')}</span>
-                          </p>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Section 3: Documentación adjunta */}
-                    <div className="sl-form-section">
-                      <h2 className="sl-section-title">3. Documentación respaldatoria</h2>
-
-                      <div className="sl-field">
-                        <label htmlFor={archivosFieldId} className="sl-label">
-                          Adjuntar certificados o comprobantes{' '}
-                          <span className="sl-optional-tag">(opcional)</span>
-                        </label>
-                        <span id={`${archivosFieldId}-hint`} className="sl-hint">
-                          Podés adjuntar múltiples archivos en formato PDF, JPG, JPEG o PNG (máx.
-                          10 MB por archivo).
-                        </span>
-
-                        <div
-                          className={`sl-dropzone ${isDraggingFiles ? 'dragging' : ''} ${
-                            isFormBlocked || isSubmitting ? 'disabled' : ''
-                          }`}
-                          onDragOver={handleDragOver}
-                          onDragLeave={handleDragLeave}
-                          onDrop={handleDrop}
-                        >
-                          <input
-                            ref={fileInputRef}
-                            id={archivosFieldId}
-                            name="archivos"
-                            type="file"
-                            multiple
-                            accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                            className="sl-visually-hidden"
-                            disabled={isFormBlocked || isSubmitting}
-                            aria-describedby={`${archivosFieldId}-hint`}
-                            onChange={(e) => {
-                              handleFilesSelected(e.target.files);
-                              e.target.value = '';
-                            }}
-                          />
-                          <FiUploadCloud className="sl-dropzone-icon" aria-hidden="true" />
-                          <p className="sl-dropzone-text">
-                            Arrastrá tus archivos aquí o{' '}
-                            <button
-                              type="button"
-                              className="sl-dropzone-trigger"
-                              disabled={isFormBlocked || isSubmitting}
-                              onClick={() => fileInputRef.current?.click()}
-                            >
-                              seleccionalos desde tu dispositivo
-                            </button>
-                          </p>
-                          <p className="sl-dropzone-subtext">PDF, JPG, JPEG, PNG · Hasta 10 MB c/u</p>
-                        </div>
-
-                        {fileErrors.length > 0 && (
-                          <div className="sl-file-errors" role="alert">
-                            {fileErrors.map((err, idx) => (
-                              <p key={idx} className="sl-error-msg">
+                            {getVisibleError('observaciones') && (
+                              <p id={`${observacionesFieldId}-error`} className="sl-error-msg">
                                 <FiAlertCircle aria-hidden="true" />
-                                <span>{err}</span>
+                                <span>{getVisibleError('observaciones')}</span>
                               </p>
-                            ))}
+                            )}
                           </div>
-                        )}
+                        </section>
 
-                        {archivos.length > 0 && (
-                          <ul className="sl-file-list" aria-label="Archivos seleccionados">
-                            {archivos.map((file, idx) => {
-                              const isPdf =
-                                file.type === 'application/pdf' ||
-                                file.name.toLowerCase().endsWith('.pdf');
-                              return (
-                                <li
-                                  key={`${file.name}-${file.size}-${file.lastModified}`}
-                                  className="sl-file-item"
+                        <hr className="sl-section-divider" />
+
+                        {/* Section 3: Documentación */}
+                        <section className="sl-form-section">
+                          <h2 className="sl-section-title">Documentación</h2>
+
+                          <div className="sl-field sl-field--constrained">
+                            <label htmlFor={archivosFieldId} className="sl-label">
+                              Archivos Adjuntos
+                            </label>
+
+                            <div
+                              className={`sl-dropzone ${isDraggingFiles ? 'dragging' : ''} ${
+                                isFormBlocked || isSubmitting ? 'disabled' : ''
+                              }`}
+                              onDragOver={handleDragOver}
+                              onDragLeave={handleDragLeave}
+                              onDrop={handleDrop}
+                            >
+                              <input
+                                ref={fileInputRef}
+                                id={archivosFieldId}
+                                name="archivos"
+                                type="file"
+                                multiple
+                                accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                                className="sl-visually-hidden"
+                                disabled={isFormBlocked || isSubmitting}
+                                aria-describedby={`${archivosFieldId}-hint`}
+                                onChange={(e) => {
+                                  handleFilesSelected(e.target.files);
+                                  e.target.value = '';
+                                }}
+                              />
+                              <FiUploadCloud className="sl-dropzone-icon" aria-hidden="true" />
+                              <p className="sl-dropzone-text">
+                                <button
+                                  type="button"
+                                  className="sl-dropzone-trigger"
+                                  disabled={isFormBlocked || isSubmitting}
+                                  onClick={() => fileInputRef.current?.click()}
                                 >
-                                  <span className="sl-file-icon" aria-hidden="true">
-                                    {isPdf ? <FiFileText size={18} /> : <FiImage size={18} />}
-                                  </span>
-                                  <div className="sl-file-meta">
-                                    <span className="sl-file-name">{file.name}</span>
-                                    <span className="sl-file-size">{formatFileSize(file.size)}</span>
-                                  </div>
-                                  <button
-                                    type="button"
-                                    className="sl-file-remove"
-                                    disabled={isSubmitting}
-                                    aria-label={`Quitar archivo ${file.name}`}
-                                    onClick={() => handleRemoveFile(idx)}
-                                  >
-                                    <FiTrash2 size={16} aria-hidden="true" />
-                                  </button>
-                                </li>
-                              );
-                            })}
-                          </ul>
-                        )}
-                      </div>
-                    </div>
+                                  Subir un archivo
+                                </button>{' '}
+                                o arrastrar y soltar
+                              </p>
+                              <p id={`${archivosFieldId}-hint`} className="sl-dropzone-subtext">
+                                PDF, JPG, PNG hasta 10MB
+                              </p>
+                            </div>
 
-                    {/* Actions */}
-                    <div className="sl-actions-row">
-                      <button
-                        type="button"
-                        className="sl-btn sl-btn-secondary"
-                        disabled={isSubmitting}
-                        onClick={() => onNavigate?.('inicio')}
-                      >
-                        Cancelar
-                      </button>
-                      <button
-                        type="submit"
-                        className="sl-btn sl-btn-primary"
-                        disabled={isSubmitting || isFormBlocked}
-                      >
-                        <FiSend aria-hidden="true" />
-                        <span>
-                          {isSubmitting ? 'Enviando solicitud...' : 'Enviar solicitud de licencia'}
-                        </span>
-                      </button>
-                    </div>
-                  </form>
-                </>
-              )}
+                            {fileErrors.length > 0 && (
+                              <div className="sl-file-errors" role="alert">
+                                {fileErrors.map((err, idx) => (
+                                  <p key={idx} className="sl-error-msg">
+                                    <FiAlertCircle aria-hidden="true" />
+                                    <span>{err}</span>
+                                  </p>
+                                ))}
+                              </div>
+                            )}
+
+                            {archivos.length > 0 && (
+                              <ul className="sl-file-list" aria-label="Archivos seleccionados">
+                                {archivos.map((file, idx) => {
+                                  const isPdf =
+                                    file.type === 'application/pdf' ||
+                                    file.name.toLowerCase().endsWith('.pdf');
+                                  return (
+                                    <li
+                                      key={`${file.name}-${file.size}-${file.lastModified}`}
+                                      className="sl-file-item"
+                                    >
+                                      <span className="sl-file-icon" aria-hidden="true">
+                                        {isPdf ? <FiFileText size={18} /> : <FiImage size={18} />}
+                                      </span>
+                                      <div className="sl-file-meta">
+                                        <span className="sl-file-name">{file.name}</span>
+                                        <span className="sl-file-size">
+                                          {formatFileSize(file.size)}
+                                        </span>
+                                      </div>
+                                      <button
+                                        type="button"
+                                        className="sl-file-remove"
+                                        disabled={isSubmitting}
+                                        aria-label={`Quitar archivo ${file.name}`}
+                                        onClick={() => handleRemoveFile(idx)}
+                                      >
+                                        <FiTrash2 size={16} aria-hidden="true" />
+                                      </button>
+                                    </li>
+                                  );
+                                })}
+                              </ul>
+                            )}
+                          </div>
+                        </section>
+
+                        {/* Actions */}
+                        <div className="sl-actions-row">
+                          <button
+                            type="button"
+                            className="sl-btn sl-btn-secondary"
+                            disabled={isSubmitting}
+                            onClick={() => onNavigate?.('inicio')}
+                          >
+                            Cancelar
+                          </button>
+                          <button
+                            type="submit"
+                            className="sl-btn sl-btn-primary"
+                            disabled={isSubmitting || isFormBlocked}
+                          >
+                            <FiSend aria-hidden="true" />
+                            <span>
+                              {isSubmitting
+                                ? 'Enviando solicitud...'
+                                : 'Enviar solicitud de licencia'}
+                            </span>
+                          </button>
+                        </div>
+                      </form>
+                    </>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
         </main>
