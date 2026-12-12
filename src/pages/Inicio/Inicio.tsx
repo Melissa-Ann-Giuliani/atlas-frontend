@@ -5,7 +5,7 @@ import Topbar from '../../components/Topbar';
 import { FiAlertCircle, FiX } from 'react-icons/fi';
 
 import FilterBar, { type FilterCategory } from '../../components/FilterBar';
-import { isUnitAdmin, getUserUnitInfo, type UserUnitInfo } from '../../utils/auth';
+import { isGlobalAdmin, isUnitAdmin, getUserUnitInfo, type UserUnitInfo } from '../../utils/auth';
 
 interface DesignacionVencimientosResumen {
   totalPorVencer: number;
@@ -135,7 +135,9 @@ const isMateriaInactive = (estado?: string | null): boolean => {
 };
 
 export default function Inicio({ onLogout, onNavigate, onNavigateToListado }: { onLogout?: () => void, onNavigate?: (page: any, data?: any) => void, onNavigateToListado?: (filter: string) => void }) {
+  const userIsGlobalAdmin = useMemo(() => isGlobalAdmin(), []);
   const userIsUnitAdmin = useMemo(() => isUnitAdmin(), []);
+  const canManageLicencias = userIsGlobalAdmin || userIsUnitAdmin;
   const [unitMeta, setUnitMeta] = useState<UserUnitInfo>(() => getUserUnitInfo());
   const [allUnidades, setAllUnidades] = useState<any[]>([]);
   const [allMaterias, setAllMaterias] = useState<any[]>([]);
@@ -191,7 +193,12 @@ export default function Inicio({ onLogout, onNavigate, onNavigateToListado }: { 
       }
     };
 
-    const fetchLicenciasActivas = async () => {
+    const fetchLicenciasPendientes = async () => {
+      if (!canManageLicencias) {
+        setLicenciasCount(0);
+        return;
+      }
+
       try {
         const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8081';
         const token = localStorage.getItem('token');
@@ -200,7 +207,7 @@ export default function Inicio({ onLogout, onNavigate, onNavigateToListado }: { 
           headers['Authorization'] = `Bearer ${token}`;
         }
 
-        const res = await fetch(`${apiUrl}/api/licencias?page=0&size=1`, { headers });
+        const res = await fetch(`${apiUrl}/api/licencias/solicitudes?estado=PENDIENTE&page=0&size=1`, { headers });
         if (res.ok) {
           const data = await res.json();
           if (data && typeof data.totalElements === 'number') {
@@ -213,13 +220,13 @@ export default function Inicio({ onLogout, onNavigate, onNavigateToListado }: { 
           }
         }
       } catch (err) {
-        console.warn('No se pudo cargar las licencias para el dashboard:', err);
+        console.warn('No se pudieron cargar las solicitudes de licencia pendientes para el dashboard:', err);
       }
     };
 
     fetchResumenVencimientos();
-    fetchLicenciasActivas();
-  }, []);
+    fetchLicenciasPendientes();
+  }, [canManageLicencias]);
 
   const handleCloseToast = () => {
     setIsToastClosing(true);
@@ -1139,19 +1146,21 @@ export default function Inicio({ onLogout, onNavigate, onNavigateToListado }: { 
                       </button>
                     </div>
 
-                    <div className="dashboard-alert-modal-row">
-                      <span className="dashboard-alert-modal-text">
-                        <strong className="dashboard-alert-modal-keyword">LICENCIAS:</strong> Tiene{' '}
-                        {licenciasCount} docent{licenciasCount === 1 ? 'e' : 'es'} con solicitud de licencia
-                      </span>
-                      <button
-                        type="button"
-                        className="dashboard-alert-modal-link-btn"
-                        onClick={() => onNavigate && onNavigate('listado', { tab: 'licencias' })}
-                      >
-                        Ver más detalles
-                      </button>
-                    </div>
+                    {canManageLicencias && (
+                      <div className="dashboard-alert-modal-row">
+                        <span className="dashboard-alert-modal-text">
+                          <strong className="dashboard-alert-modal-keyword">LICENCIAS:</strong> Tiene{' '}
+                          {licenciasCount} solicitud{licenciasCount === 1 ? '' : 'es'} de licencia pendiente{licenciasCount === 1 ? '' : 's'}
+                        </span>
+                        <button
+                          type="button"
+                          className="dashboard-alert-modal-link-btn"
+                          onClick={() => onNavigate && onNavigate('tramites', { tab: 'licencias' })}
+                        >
+                          Ver más detalles
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
 

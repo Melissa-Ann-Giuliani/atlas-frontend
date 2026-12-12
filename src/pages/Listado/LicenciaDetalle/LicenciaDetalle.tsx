@@ -2,10 +2,19 @@ import { useState, useEffect, useRef } from 'react';
 import './LicenciaDetalle.css';
 import Sidebar from '../../../components/Sidebar';
 import Topbar from '../../../components/Topbar';
-import { FiChevronLeft, FiCheckCircle, FiEdit3, FiExternalLink } from 'react-icons/fi';
+import { FiChevronLeft, FiCheckCircle, FiEdit3, FiExternalLink, FiPrinter } from 'react-icons/fi';
 import { FaPaperclip, FaFilePdf, FaImage, FaFileAlt } from 'react-icons/fa';
 import { HiOutlineDownload } from 'react-icons/hi';
 import { BiArchiveIn } from 'react-icons/bi';
+import LicenciaComprobanteModal from '../../../components/LicenciaComprobanteModal';
+import {
+  downloadArchivoLicencia,
+  formatBytesDisplay,
+  formatEstadoLicenciaLabel,
+  isLicenciaImprimible,
+  normalizeEstadoLicencia,
+  type LicenciaDetailDTO,
+} from '../../../utils/gestionLicencias';
 
 export interface Licencia {
   id: number;
@@ -48,6 +57,7 @@ export default function LicenciaDetalle({ licencia, onBack, onLogout, onNavigate
   const [detalle, setDetalle] = useState<any>(null);
   const [, setIsLoading] = useState<boolean>(true);
   const [uploadedDocs, setUploadedDocs] = useState<any[]>([]);
+  const [showPrintModal, setShowPrintModal] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -144,9 +154,11 @@ export default function LicenciaDetalle({ licencia, onBack, onLogout, onNavigate
 
   // Resolve values with graceful fallbacks to provided props and sensible defaults from design
   const id = detalle?.id ?? licencia.id ?? 8413;
-  const nroResolucion = detalle?.nroResolucion ?? licencia.nroResolucion ?? '4156';
+  const nroResolucion = detalle?.nroResolucion ?? licencia.nroResolucion ?? 'Sin asignar';
   const motivo = detalle?.motivoNombre || detalle?.motivo || licencia.motivoNombre || licencia.motivo || 'Enfermedad';
-  const estado = detalle?.estado || licencia.estado || 'Activo';
+  const estado = detalle?.estado || licencia.estado || 'PENDIENTE';
+  const normalizedEstado = normalizeEstadoLicencia(estado);
+  const canPrintComprobante = isLicenciaImprimible(estado);
 
   const fechaInicio = detalle?.fechaInicio || licencia.fechaInicio || '2026-10-15';
   const fechaFinEstimada = detalle?.fechaFinEstimada || detalle?.fechaFinEstim || detalle?.fechaFin || licencia.fechaFinEstimada || licencia.fechaFin || '2026-11-15';
@@ -251,7 +263,9 @@ export default function LicenciaDetalle({ licencia, onBack, onLogout, onNavigate
   const designacionCategoria = primaryCargo?.categoria || detalle?.categoria || licencia.categoria || 'Profesor Adjunto';
   const designacionDedicacion = primaryCargo?.dedicacion || detalle?.dedicacion || licencia.dedicacion || 'Dedicación Simple';
   const cargoNumero = primaryCargo?.codigo || detalle?.cargoCodigo || detalle?.numeroCargo || licencia.numeroCargo || detalle?.designacionNroResolucion || detalle?.legajo || licencia.legajo || 45920;
-  const legajo = cargoNumero;
+  const legajo = detalle?.docenteLegajo ?? detalle?.legajo ?? licencia.legajo ?? cargoNumero;
+  const observaciones: string | null = detalle?.observaciones ?? null;
+  const motivoRechazo: string | null = detalle?.motivoRechazo ?? null;
 
   // Docente Titular
   const docenteId = detalle?.docenteId || licencia.docenteId || licencia.usuarioId;
@@ -394,9 +408,18 @@ export default function LicenciaDetalle({ licencia, onBack, onLogout, onNavigate
                 </div>
 
                 <div className="licencia-header-actions">
-                  <div className={`licencia-status-badge ${estado?.toLowerCase() || 'activa'}`}>
-                    <FiCheckCircle /> {estado}
+                  <div className={`licencia-status-badge ${normalizedEstado.toLowerCase()}`}>
+                    <FiCheckCircle /> {formatEstadoLicenciaLabel(estado)}
                   </div>
+                  {canPrintComprobante && (
+                    <button
+                      type="button"
+                      className="licencia-print-btn"
+                      onClick={() => setShowPrintModal(true)}
+                    >
+                      <FiPrinter /> Imprimir documentación
+                    </button>
+                  )}
                   <button className="licencia-edit-btn" onClick={() => console.log('Edit clicked')}>
                     <FiEdit3 /> Editar Licencia
                   </button>
@@ -462,6 +485,20 @@ export default function LicenciaDetalle({ licencia, onBack, onLogout, onNavigate
                           </div>
                         </div>
                       </div>
+
+                      {observaciones && (
+                        <div className="licencia-field-group licencia-field-group--full">
+                          <span className="licencia-field-label">Observaciones del Docente</span>
+                          <span className="licencia-field-value licencia-field-note">{observaciones}</span>
+                        </div>
+                      )}
+
+                      {motivoRechazo && (
+                        <div className="licencia-field-group licencia-field-group--full licencia-field-group--rejected">
+                          <span className="licencia-field-label">Motivo de Rechazo</span>
+                          <span className="licencia-field-value licencia-field-note">{motivoRechazo}</span>
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -558,22 +595,52 @@ export default function LicenciaDetalle({ licencia, onBack, onLogout, onNavigate
                   <div className="licencia-doc-body">
                     {docs && docs.length > 0 ? (
                       docs.map((doc: any, idx: number) => {
-                        const isPdf = doc.type === 'pdf' || doc.name?.toLowerCase().endsWith('.pdf');
-                        const isImage = doc.type === 'image' || doc.name?.match(/\.(jpg|jpeg|png|svg)$/i);
+                        const docName = doc.nombreOriginal || doc.name || `Documento #${idx + 1}`;
+                        const docSize =
+                          typeof doc.tamano === 'number'
+                            ? formatBytesDisplay(doc.tamano)
+                            : doc.size || '—';
+                        const docDate = doc.fechaSubida
+                          ? formatSpanishDate(doc.fechaSubida)
+                          : doc.date || '';
+                        const isPdf =
+                          doc.type === 'pdf' ||
+                          doc.tipoContenido?.includes('pdf') ||
+                          docName.toLowerCase().endsWith('.pdf');
+                        const isImage =
+                          doc.type === 'image' ||
+                          doc.tipoContenido?.startsWith('image/') ||
+                          /\.(jpg|jpeg|png|svg)$/i.test(docName);
                         return (
-                          <div className="licencia-doc-card" key={idx}>
+                          <div className="licencia-doc-card" key={doc.id ?? idx}>
                             <div className="licencia-doc-top">
                               <div className={`licencia-doc-icon-wrapper ${isPdf ? 'pdf' : isImage ? 'image' : 'generic'}`}>
                                 {isPdf ? <FaFilePdf /> : isImage ? <FaImage /> : <FaFileAlt />}
                               </div>
-                              <HiOutlineDownload
-                                className="licencia-doc-download"
-                                title="Descargar documento"
-                              />
+                              {doc.nombreEncriptado ? (
+                                <button
+                                  type="button"
+                                  className="licencia-doc-download-btn"
+                                  title="Descargar documento"
+                                  aria-label={`Descargar ${docName}`}
+                                  onClick={() =>
+                                    downloadArchivoLicencia(doc.nombreEncriptado, docName, onLogout).catch(
+                                      (err) => console.error('Error descargando archivo:', err)
+                                    )
+                                  }
+                                >
+                                  <HiOutlineDownload className="licencia-doc-download" />
+                                </button>
+                              ) : (
+                                <HiOutlineDownload
+                                  className="licencia-doc-download"
+                                  title="Descargar documento"
+                                />
+                              )}
                             </div>
                             <div className="licencia-doc-bottom">
-                              <h5 title={doc.name}>{doc.name}</h5>
-                              <p>{doc.size} • {doc.date}</p>
+                              <h5 title={docName}>{docName}</h5>
+                              <p>{[docSize, docDate].filter(Boolean).join(' • ')}</p>
                             </div>
                           </div>
                         );
@@ -597,6 +664,27 @@ export default function LicenciaDetalle({ licencia, onBack, onLogout, onNavigate
         </div>
       </main>
     </div>
+
+    {showPrintModal && (
+      <LicenciaComprobanteModal
+        detalle={
+          (detalle as LicenciaDetailDTO | null) ?? {
+            id,
+            nroResolucion,
+            fechaInicio,
+            fechaFin: fechaFinActual,
+            fechaFinEstim: fechaFinEstimada,
+            cantidadDias: diasTotales,
+            estado,
+            motivoNombre: motivo,
+            docenteNombreCompleto,
+            docenteLegajo: typeof legajo === 'number' ? legajo : null,
+            docenteDni: dni,
+          }
+        }
+        onClose={() => setShowPrintModal(false)}
+      />
+    )}
   </div>
 );
 }

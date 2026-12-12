@@ -5,6 +5,7 @@ import 'react-datepicker/dist/react-datepicker.css';
 import './Designacion.css';
 import Sidebar from '../../../components/Sidebar';
 import Topbar from '../../../components/Topbar';
+import GestionLicencias from '../Licencias/GestionLicencias';
 import { generateAndUploadDesignacionPdf } from '../../../utils/designacionPdf';
 import logoUnsjImg from '../../../assets/membrete/logo-unsj.png';
 import logo50AniosImg from '../../../assets/membrete/logo-50-anios.png';
@@ -40,6 +41,8 @@ interface DesignacionProps {
   onBack?: () => void;
   redesignacionData?: any;
   onClearRedesignacion?: () => void;
+  initialTab?: TramiteTab;
+  onTabChange?: (tab: TramiteTab) => void;
 }
 
 interface FormState {
@@ -283,8 +286,14 @@ export default function Designacion({
   onBack,
   redesignacionData,
   onClearRedesignacion,
+  initialTab = 'designaciones',
+  onTabChange,
 }: DesignacionProps) {
-  const [activeTab, setActiveTab] = useState<TramiteTab>('designaciones');
+  const [activeTab, setActiveTab] = useState<TramiteTab>(initialTab);
+
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
   const [formData, setFormData] = useState<FormState>(initialFormState);
   const [isRedesignacion, setIsRedesignacion] = useState<boolean>(false);
   const [originalDesignacionId, setOriginalDesignacionId] = useState<number | null>(null);
@@ -675,7 +684,8 @@ export default function Designacion({
 
   const handleTabClick = (tab: TramiteTab) => {
     setActiveTab(tab);
-    if (tab !== 'designaciones') {
+    onTabChange?.(tab);
+    if (tab !== 'designaciones' && tab !== 'licencias') {
       setFeedback({
         type: 'info',
         message: `El módulo de ${tab.charAt(0).toUpperCase() + tab.slice(1)} está en proceso de diseño.`,
@@ -1466,14 +1476,17 @@ export default function Designacion({
             </div>
 
             {/* Main Card */}
-            <div className={`designacion-card ${step === 'documento-generado' ? 'designacion-card-generada' : ''}`}>
-              {step === 'documento-generado' && (
+            <div className={`designacion-card ${activeTab === 'designaciones' && step === 'documento-generado' ? 'designacion-card-generada' : ''}`}>
+              {activeTab === 'designaciones' && step === 'documento-generado' && (
                 <div className="designacion-generada-banner">
                   <h1 className="designacion-generada-banner-title">Designación Generada</h1>
                 </div>
               )}
               <div className="designacion-card-scrollable">
-
+                {activeTab === 'licencias' ? (
+                  <GestionLicencias onLogout={onLogout} />
+                ) : (
+                <>
                 {/* =========================================================================
                     PASO 1: SELECCIÓN DE DOCENTE Y CARGO LIBRE
                    ========================================================================= */}
@@ -2341,6 +2354,8 @@ export default function Designacion({
                     </aside>
                   </div>
                 )}
+                </>
+                )}
               </div>
 
               {/* Feedback Alert */}
@@ -2358,8 +2373,8 @@ export default function Designacion({
               )}
             </div>
 
-            {/* Bottom Actions Row (Only in Step 1 and Step 2) */}
-            {step !== 'documento-generado' && (
+            {/* Bottom Actions Row (Only in Step 1 and Step 2 of Designaciones) */}
+            {activeTab !== 'licencias' && step !== 'documento-generado' && (
               <div className="designacion-actions-row">
                 {step === 'seleccion-cargo' ? (
                   <>
