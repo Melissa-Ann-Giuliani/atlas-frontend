@@ -7,6 +7,8 @@ import ExportButton from '../../components/ExportButton';
 import ImportarUsuariosModal from '../../components/ImportarUsuariosModal';
 import { FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight, FiChevronUp, FiChevronDown, FiUpload } from 'react-icons/fi';
 import { canImportUsers, isUnitAdmin, getUserUnitInfo } from '../../utils/auth';
+import type { LicenciaListadoItemDTO } from '../../utils/gestionLicencias';
+import { calculateDiasCumplidos } from '../../utils/saldoLicencias';
 
 type SortDirection = 'asc' | 'desc';
 
@@ -36,6 +38,7 @@ type LicenciaSortColumn =
   | 'fechaInicio'
   | 'fechaFin'
   | 'diasUsados'
+  | 'diasCumplidos'
   | 'estado';
 
 interface SortConfig<T extends string> {
@@ -43,16 +46,7 @@ interface SortConfig<T extends string> {
   direction: SortDirection;
 }
 
-interface Licencia {
-  id: number;
-  nroResolucion: string;
-  motivoNombre: string;
-  docenteNombreCompleto: string;
-  fechaInicio: string;
-  fechaFin: string;
-  diasUsados: number;
-  estado: string;
-}
+type Licencia = LicenciaListadoItemDTO;
 
 interface Cargo {
   id: number;
@@ -944,6 +938,13 @@ export default function Listado({
       if (column === 'diasUsados') {
         return compareNumbers(a.diasUsados, b.diasUsados, multiplier);
       }
+      if (column === 'diasCumplidos') {
+        return compareNumbers(
+          calculateDiasCumplidos(a.fechaInicio, a.fechaFin, a.diasUsados),
+          calculateDiasCumplidos(b.fechaInicio, b.fechaFin, b.diasUsados),
+          multiplier
+        );
+      }
 
       const getTextValue = (l: Licencia): string => {
         switch (column) {
@@ -1137,7 +1138,8 @@ export default function Listado({
                         {renderSortHeader(licenciasSort, handleLicenciaSort, 'docenteNombreCompleto', 'Docente')}
                         {renderSortHeader(licenciasSort, handleLicenciaSort, 'fechaInicio', 'Fecha Inicio')}
                         {renderSortHeader(licenciasSort, handleLicenciaSort, 'fechaFin', 'Fecha Fin')}
-                        {renderSortHeader(licenciasSort, handleLicenciaSort, 'diasUsados', 'Días Usados')}
+                        {renderSortHeader(licenciasSort, handleLicenciaSort, 'diasUsados', 'Duración (días)')}
+                        {renderSortHeader(licenciasSort, handleLicenciaSort, 'diasCumplidos', 'Días Cumplidos')}
                         {renderSortHeader(licenciasSort, handleLicenciaSort, 'estado', 'Estado')}
                       </tr>
                     ) : (
@@ -1156,7 +1158,7 @@ export default function Listado({
                   <tbody>
                     {isLoading || hasUnresolvedFilters ? (
                       <tr>
-                        <td colSpan={activeTab === 'docentes' ? 8 : 7} style={{ textAlign: 'center', padding: '24px' }}>Cargando {activeTab}...</td>
+                        <td colSpan={activeTab === 'cargos' ? 7 : 8} style={{ textAlign: 'center', padding: '24px' }}>Cargando {activeTab}...</td>
                       </tr>
                     ) : activeTab === 'cargos' ? (
                       displayedCargosData.length === 0 ? (
@@ -1179,17 +1181,20 @@ export default function Listado({
                     ) : activeTab === 'licencias' ? (
                       displayedLicenciasData.length === 0 ? (
                         <tr>
-                          <td colSpan={7} style={{ textAlign: 'center', padding: '24px' }}>No se encontraron licencias</td>
+                          <td colSpan={8} style={{ textAlign: 'center', padding: '24px' }}>No se encontraron licencias</td>
                         </tr>
                       ) : (
                         displayedLicenciasData.map((licencia, idx) => (
-                          <tr key={idx} onClick={() => onNavigate && onNavigate('licencia_detalle', licencia)} style={{ cursor: 'pointer' }}>
+                          <tr key={licencia.id ?? idx} onClick={() => onNavigate && onNavigate('licencia_detalle', licencia)} style={{ cursor: 'pointer' }}>
                             <td>{licencia.nroResolucion}</td>
                             <td>{licencia.motivoNombre}</td>
                             <td>{licencia.docenteNombreCompleto}</td>
                             <td>{formatDate(licencia.fechaInicio)}</td>
                             <td>{formatDate(licencia.fechaFin)}</td>
                             <td>{licencia.diasUsados ?? '-'}</td>
+                            <td title="Días cumplidos de esta licencia hasta la fecha">
+                              {calculateDiasCumplidos(licencia.fechaInicio, licencia.fechaFin, licencia.diasUsados)}
+                            </td>
                             <td>{licencia.estado}</td>
                           </tr>
                         ))

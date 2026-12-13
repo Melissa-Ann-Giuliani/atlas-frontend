@@ -1,0 +1,263 @@
+.saldo-lic-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: left;
+}
+
+.saldo-lic-meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.saldo-lic-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #1a231f;
+}
+
+.saldo-lic-cycle-badge {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 500;
+  background-color: var(--admin-primary-50, #EFF6F0);
+  color: var(--admin-primary-800, #2A4B2F);
+  border: 1px solid var(--admin-primary-200, #B4D5B8);
+}
+
+.saldo-lic--docente .saldo-lic-cycle-badge {
+  background-color: var(--docente-primary-50, #E9F0FC);
+  color: var(--docente-primary-800, #0E2F67);
+  border-color: var(--docente-primary-200, #98B8F1);
+}
+
+.saldo-lic-cycle-range {
+  color: #515350;
+  font-size: 12px;
+}
+
+/* Summary KPIs */
+.saldo-lic-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.saldo-lic-kpi {
+  background-color: #ffffff;
+  border: 1px solid #e2dacb;
+  border-radius: 8px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.saldo-lic-kpi-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #686b66;
+}
+
+.saldo-lic-kpi-value {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1a231f;
+  font-variant-numeric: tabular-nums;
+}
+
+.saldo-lic-kpi--restantes.saldo-lic-kpi--disponible {
+  background-color: #eff6f0;
+  border-color: #b4d5b8;
+}
+
+.saldo-lic-kpi--restantes.saldo-lic-kpi--disponible .saldo-lic-kpi-value {
+  color: #2a4b2f;
+}
+
+.saldo-lic--docente .saldo-lic-kpi--restantes.saldo-lic-kpi--disponible {
+  background-color: #e9f0fc;
+  border-color: #98b8f1;
+}
+
+.saldo-lic--docente .saldo-lic-kpi--restantes.saldo-lic-kpi--disponible .saldo-lic-kpi-value {
+  color: #144291;
+}
+
+.saldo-lic-kpi--restantes.saldo-lic-kpi--bajo {
+  background-color: #fef9e7;
+  border-color: #f3d58d;
+}
+
+.saldo-lic-kpi--restantes.saldo-lic-kpi--bajo .saldo-lic-kpi-value {
+  color: #8a5a00;
+}
+
+.saldo-lic-kpi--restantes.saldo-lic-kpi--agotado {
+  background-color: #fef2f2;
+  border-color: #fecaca;
+}
+
+.saldo-lic-kpi--restantes.saldo-lic-kpi--agotado .saldo-lic-kpi-value {
+  color: #991b1b;
+}
+
+/* Breakdown Table */
+.saldo-lic-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #e0d8c8;
+  border-radius: 8px;
+  background-color: #ffffff;
+}
+
+.saldo-lic-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.saldo-lic-table th {
+  background-color: #dceddb;
+  color: #2b5b3a;
+  font-weight: 700;
+  font-size: 12.5px;
+  text-align: left;
+  padding: 10px 14px;
+  white-space: nowrap;
+}
+
+.saldo-lic--docente .saldo-lic-table th {
+  background-color: var(--docente-primary-50, #E9F0FC);
+  color: var(--docente-primary-800, #0E2F67);
+}
+
+.saldo-lic-table td {
+  padding: 10px 14px;
+  border-top: 1px solid #f0ece4;
+  color: #242423;
+  vertical-align: middle;
+}
+
+.saldo-lic-table th.saldo-lic-col-num,
+.saldo-lic-table td.saldo-lic-col-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.saldo-lic-row--highlighted td {
+  background-color: #f4faf5;
+  font-weight: 600;
+}
+
+.saldo-lic--docente .saldo-lic-row--highlighted td {
+  background-color: #f0f5fe;
+}
+
+.saldo-lic-motivo-cell {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.saldo-lic-motivo-name {
+  color: #1a231f;
+}
+
+.saldo-lic-motivo-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background-color: var(--admin-primary-800, #2A4B2F);
+  color: #ffffff;
+}
+
+.saldo-lic--docente .saldo-lic-motivo-tag {
+  background-color: var(--docente-primary-600, #1953B8);
+}
+
+/* Remaining Days Pill */
+.saldo-lic-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.saldo-lic-pill--disponible {
+  background-color: #e6f4ea;
+  color: #1e5631;
+}
+
+.saldo-lic--docente .saldo-lic-pill--disponible {
+  background-color: #e3edfc;
+  color: #144291;
+}
+
+.saldo-lic-pill--bajo {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.saldo-lic-pill--agotado {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+/* Empty State */
+.saldo-lic-empty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 8px;
+  border: 1px dashed #d7cab2;
+  background-color: #ffffff;
+  color: #686b66;
+  font-size: 13.5px;
+}
+
+/* Compact variant for modals */
+.saldo-lic--compact {
+  gap: 10px;
+}
+
+.saldo-lic--compact .saldo-lic-kpi {
+  padding: 8px 12px;
+}
+
+.saldo-lic--compact .saldo-lic-kpi-value {
+  font-size: 16px;
+}
+
+.saldo-lic--compact .saldo-lic-table th,
+.saldo-lic--compact .saldo-lic-table td {
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .saldo-lic-summary-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -7,6 +7,7 @@ import { FaPaperclip, FaFilePdf, FaImage, FaFileAlt } from 'react-icons/fa';
 import { HiOutlineDownload } from 'react-icons/hi';
 import { BiArchiveIn } from 'react-icons/bi';
 import LicenciaComprobanteModal from '../../../components/LicenciaComprobanteModal';
+import SaldoLicenciaCard from '../../../components/SaldoLicenciaCard';
 import {
   downloadArchivoLicencia,
   formatBytesDisplay,
@@ -15,10 +16,16 @@ import {
   normalizeEstadoLicencia,
   type LicenciaDetailDTO,
 } from '../../../utils/gestionLicencias';
+import {
+  calculateDiasCumplidos,
+  formatDiasLabel,
+  normalizeSaldoLicencia,
+} from '../../../utils/saldoLicencias';
 
 export interface Licencia {
   id: number;
   nroResolucion: string;
+  motivoId?: number;
   motivoNombre?: string;
   motivo?: string;
   docenteNombreCompleto?: string;
@@ -27,6 +34,7 @@ export interface Licencia {
   fechaFinEstimada?: string;
   fechaFinActual?: string;
   diasUsados?: number;
+  diasRestantes?: number | null;
   diasTotales?: number;
   cantidadDias?: number;
   estado?: string;
@@ -175,7 +183,7 @@ export default function LicenciaDetalle({ licencia, onBack, onLogout, onNavigate
         const e = new Date(Number(eParts[0]), Number(eParts[1]) - 1, Number(eParts[2]));
         if (!isNaN(s.getTime()) && !isNaN(e.getTime())) {
           const diffMs = e.getTime() - s.getTime();
-          const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24)) + 1;
+          const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
           return diffDays > 0 ? diffDays : null;
         }
       }
@@ -185,74 +193,27 @@ export default function LicenciaDetalle({ licencia, onBack, onLogout, onNavigate
     return null;
   };
 
-  // Calculate elapsed days used from fechaInicio to today (or fechaFinActual)
-  const calculateDiasUsados = (
-    startStr?: string,
-    endActualStr?: string | null,
-    endEstimadaStr?: string,
-    maxTotal?: number
-  ): number => {
-    if (!startStr) return 0;
-    try {
-      const today = new Date();
-      const todayDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-
-      const startParts = startStr.split('T')[0].split('-');
-      if (startParts.length !== 3) return 0;
-      const startDate = new Date(Number(startParts[0]), Number(startParts[1]) - 1, Number(startParts[2]));
-
-      if (todayDate.getTime() < startDate.getTime()) {
-        return 0;
-      }
-
-      let endDate: Date | null = null;
-      if (endActualStr) {
-        const actParts = endActualStr.split('T')[0].split('-');
-        if (actParts.length === 3) {
-          endDate = new Date(Number(actParts[0]), Number(actParts[1]) - 1, Number(actParts[2]));
-        }
-      } else if (endEstimadaStr) {
-        const estParts = endEstimadaStr.split('T')[0].split('-');
-        if (estParts.length === 3) {
-          endDate = new Date(Number(estParts[0]), Number(estParts[1]) - 1, Number(estParts[2]));
-        }
-      }
-
-      const effectiveEndDate = endDate && todayDate.getTime() > endDate.getTime()
-        ? endDate
-        : todayDate;
-
-      const diffMs = effectiveEndDate.getTime() - startDate.getTime();
-      const usedDays = Math.floor(diffMs / (1000 * 60 * 60 * 24)) + 1;
-      const result = Math.max(0, usedDays);
-
-      return maxTotal ? Math.min(result, maxTotal) : result;
-    } catch {
-      return 0;
-    }
-  };
-
-  // Total days assigned to this specific licencia
+  // Total days assigned to this specific licencia (prefer backend cantidadDias)
   const diasTotalesCalculados = getDaysBetween(fechaInicio, fechaFinEstimada) || getDaysBetween(fechaInicio, fechaFinActual);
   const diasTotales =
-    diasTotalesCalculados ??
     detalle?.cantidadDias ??
     licencia?.cantidadDias ??
+    licencia?.diasUsados ??
     detalle?.diasTotales ??
     licencia?.diasTotales ??
-    30;
+    diasTotalesCalculados ??
+    null;
 
-  // Days used so far for this licencia (dynamically calculated from activation date to days passed)
-  const diasUsados = calculateDiasUsados(
+  // Days completed so far for this licencia
+  const diasCumplidos = calculateDiasCumplidos(
     fechaInicio,
-    fechaFinActual,
-    fechaFinEstimada,
+    fechaFinActual || fechaFinEstimada,
     diasTotales
   );
 
   // Percentage completed of the progress bar
-  const progressPercent = diasTotales > 0
-    ? Math.min(100, Math.max(0, Math.round((diasUsados / diasTotales) * 100)))
+  const progressPercent = diasTotales != null && diasTotales > 0
+    ? Math.min(100, Math.max(0, Math.round((diasCumplidos / diasTotales) * 100)))
     : 0;
 
   // Designación / Cargo
@@ -266,6 +227,8 @@ export default function LicenciaDetalle({ licencia, onBack, onLogout, onNavigate
   const legajo = detalle?.docenteLegajo ?? detalle?.legajo ?? licencia.legajo ?? cargoNumero;
   const observaciones: string | null = detalle?.observaciones ?? null;
   const motivoRechazo: string | null = detalle?.motivoRechazo ?? null;
+  const motivoId: number | null = detalle?.motivoId ?? licencia.motivoId ?? null;
+  const saldoLicenciaDocente = normalizeSaldoLicencia(detalle?.saldoLicenciaDocente);
 
   // Docente Titular
   const docenteId = detalle?.docenteId || licencia.docenteId || licencia.usuarioId;
@@ -471,12 +434,16 @@ export default function LicenciaDetalle({ licencia, onBack, onLogout, onNavigate
                       </div>
 
                       <div className="licencia-field-group">
-                        <span className="licencia-field-label">Días Usados</span>
+                        <span className="licencia-field-label">Avance de la Licencia</span>
                         <div className="licencia-dias-container">
-                          <span className="licencia-field-value">{diasUsados} días</span>
+                          <span className="licencia-field-value">
+                            {diasTotales != null && diasTotales > 0
+                              ? `${diasCumplidos} de ${diasTotales} días cumplidos`
+                              : formatDiasLabel(diasCumplidos)}
+                          </span>
                           <div
                             className="licencia-progress-track"
-                            title={`${diasUsados} de ${diasTotales} días usados (${progressPercent}%)`}
+                            title={`${diasCumplidos} de ${diasTotales ?? 0} días cumplidos (${progressPercent}%)`}
                           >
                             <div
                               className="licencia-progress-bar"
@@ -565,13 +532,36 @@ export default function LicenciaDetalle({ licencia, onBack, onLogout, onNavigate
                           </div>
                           <div className="vinculo-docente-info">
                             <span className="vinculo-docente-nombre">{docenteNombreCompleto}</span>
-                            <span className="vinculo-docente-dni">DNI: {dni}</span>
+                            <span className="vinculo-docente-dni">
+                              DNI: {dni}
+                              {legajo ? ` · Legajo: ${legajo}` : ''}
+                            </span>
                           </div>
                         </div>
                       </div>
                     </div>
                   </div>
 
+                </div>
+
+                {/* Saldo de Licencias del Docente (RF-14) */}
+                <div className="licencia-section-card licencia-saldo-section">
+                  <div className="licencia-section-header header-saldo">
+                    <h3 className="licencia-section-title">Saldo de Licencias del Docente</h3>
+                    {saldoLicenciaDocente?.periodoEtiqueta && (
+                      <span className="licencia-saldo-periodo-pill">
+                        Ciclo {saldoLicenciaDocente.periodoEtiqueta}
+                      </span>
+                    )}
+                  </div>
+                  <div className="licencia-saldo-body">
+                    <SaldoLicenciaCard
+                      saldoLicencia={saldoLicenciaDocente}
+                      highlightedMotivoId={motivoId}
+                      highlightedMotivoNombre={motivo}
+                      variant="admin"
+                    />
+                  </div>
                 </div>
 
                 {/* Bottom Row: Documentación Adjunta */}
