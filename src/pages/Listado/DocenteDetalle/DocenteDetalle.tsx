@@ -2,7 +2,9 @@ import { useState, useEffect, useRef } from 'react';
 import './DocenteDetalle.css';
 import Sidebar from '../../../components/Sidebar';
 import Topbar from '../../../components/Topbar';
+import SaldoLicenciaCard from '../../../components/SaldoLicenciaCard';
 import { tryDownloadBackendPdf } from '../../../utils/designacionPdf';
+import { normalizeSaldoLicencia, type SaldoLicenciaDTO } from '../../../utils/saldoLicencias';
 import { FiChevronLeft, FiCheckCircle, FiEdit3 } from 'react-icons/fi';
 import { FaFilePdf, FaImage, FaCalendarAlt, FaPaperclip, FaFileWord, FaFileAlt } from 'react-icons/fa';
 import { HiOutlineDownload } from 'react-icons/hi';
@@ -67,6 +69,7 @@ interface DocenteDetailsDTO {
     motivo: string;
     cantidadDias: number;
   }[];
+  saldoLicencia?: SaldoLicenciaDTO | null;
 }
 
 interface DocenteDetalleProps {
@@ -220,6 +223,7 @@ export default function DocenteDetalle({ docente, onLogout, onNavigate }: Docent
   const designacion = detalle?.designacionesYCargos?.[0];
   const actividades = detalle?.actividadesActuales || [];
   const licencias = detalle?.licenciasActuales || [];
+  const saldoLicencia = normalizeSaldoLicencia(detalle?.saldoLicencia);
 
   const cleanResDocente = String(designacion?.nroResolucion || 'SN').replace(/\s+/g, '_');
   const targetCargoNumDocente = designacion?.nroCargo ?? 'SN';
@@ -647,6 +651,15 @@ export default function DocenteDetalle({ docente, onLogout, onNavigate }: Docent
                         <p className="empty-state-text">El docente se encuentra en actividad normal.</p>
                       </div>
                     )}
+                  </div>
+
+                  {/* Saldo de Licencias (RF-14) */}
+                  <div className="section-block-right">
+                    <div className="section-title-row">
+                      <h2 className="section-title">Saldo de Licencias</h2>
+                    </div>
+                    <hr className="section-divider" />
+                    <SaldoLicenciaCard saldoLicencia={saldoLicencia} variant="admin" />
                   </div>
 
                   {/* Documentación Adjunta */}

@@ -3,6 +3,8 @@ import { FiChevronRight, FiX, FiCheck, FiShield, FiMonitor } from 'react-icons/f
 import { FaUserEdit } from 'react-icons/fa';
 import Sidebar from '../../components/Sidebar';
 import Topbar from '../../components/Topbar';
+import SaldoLicenciaCard from '../../components/SaldoLicenciaCard';
+import { normalizeSaldoLicencia, type SaldoLicenciaDTO } from '../../utils/saldoLicencias';
 import {
   getCurrentUserFromToken,
   getUserUnitInfo,
@@ -77,6 +79,7 @@ interface DocenteProfileData {
   proyectosCount: number;
   licenciasCount: number;
   actividades: DocenteActividad[];
+  saldoLicencia: SaldoLicenciaDTO | null;
 }
 
 interface ActividadReciente {
@@ -748,6 +751,7 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
               proyectosCount,
               licenciasCount: licArr.length,
               actividades: actArr,
+              saldoLicencia: normalizeSaldoLicencia(docData.saldoLicencia),
             });
           }
         }
@@ -1435,6 +1439,23 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
                       </div>
                     </dl>
                   </section>
+
+                  {/* Saldo de Licencias (RF-14 - Docente view) */}
+                  {showingDocenteView && (
+                    <section className="perfil-card perfil-section-card">
+                      <div className="perfil-section-header">
+                        <h2 className="perfil-section-title">Saldo de Licencias</h2>
+                      </div>
+                      {isLoadingProfile && !docenteProfile ? (
+                        <p className="perfil-empty-text">Cargando saldo de licencias...</p>
+                      ) : (
+                        <SaldoLicenciaCard
+                          saldoLicencia={docenteProfile?.saldoLicencia ?? null}
+                          variant="docente"
+                        />
+                      )}
+                    </section>
+                  )}
 
                   {/* Actividades recientes (Admin view only) */}
                   {!showingDocenteView && (
