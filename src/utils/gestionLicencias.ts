@@ -1,5 +1,23 @@
+import type { SaldoLicenciaDTO, SaldoMotivoLicenciaDTO } from './saldoLicencias';
+
+export type { SaldoLicenciaDTO, SaldoMotivoLicenciaDTO };
+
 export type EstadoLicencia = 'PENDIENTE' | 'APROBADA' | 'RECHAZADA' | 'FINALIZADA';
 export type EstadoLicenciaFiltro = EstadoLicencia | 'TODAS';
+
+export interface LicenciaListadoItemDTO {
+  id: number;
+  nroResolucion: string;
+  motivoId?: number;
+  motivoNombre: string;
+  docenteId?: number;
+  docenteNombreCompleto: string;
+  fechaInicio: string;
+  fechaFin: string;
+  diasUsados: number;
+  diasRestantes?: number | null;
+  estado: string;
+}
 
 export const MAX_NRO_RESOLUCION_LENGTH = 20;
 export const MAX_MOTIVO_RECHAZO_LENGTH = 500;
@@ -80,6 +98,8 @@ export interface LicenciaDetailDTO {
   motivoRechazo?: string | null;
   cargosDetalle?: LicenciaCargoDetalleDTO[] | null;
   documentacionAdjunta?: LicenciaArchivoAdjuntoDTO[] | null;
+  diasRestantes?: number | null;
+  saldoLicenciaDocente?: SaldoLicenciaDTO | null;
 }
 
 export interface GestionLicenciaResponseDTO {

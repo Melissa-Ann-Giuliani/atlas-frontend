@@ -13,6 +13,7 @@ import {
   FiXCircle,
 } from 'react-icons/fi';
 import LicenciaComprobanteModal from '../../../components/LicenciaComprobanteModal';
+import SaldoLicenciaCard from '../../../components/SaldoLicenciaCard';
 import {
   aprobarSolicitudLicencia,
   downloadArchivoLicencia,
@@ -29,6 +30,7 @@ import {
   type LicenciaArchivoAdjuntoDTO,
   type LicenciaDetailDTO,
 } from '../../../utils/gestionLicencias';
+import { normalizeSaldoLicencia } from '../../../utils/saldoLicencias';
 import './RevisarLicenciaModal.css';
 
 interface RevisarLicenciaModalProps {
@@ -216,6 +218,7 @@ export default function RevisarLicenciaModal({
   const telefonosDisplay = Array.isArray(detalle?.docenteTelefonos)
     ? detalle.docenteTelefonos.filter(Boolean).join(', ')
     : detalle?.docenteTelefonos || '—';
+  const saldoLicenciaDocente = normalizeSaldoLicencia(detalle?.saldoLicenciaDocente);
 
   const modalNode = (
     <div
@@ -416,6 +419,19 @@ export default function RevisarLicenciaModal({
                   </dl>
                 </section>
               </div>
+
+              {/* Saldo de Licencias del Docente (RF-14) */}
+              {saldoLicenciaDocente && (
+                <section className="revisar-section-card">
+                  <h3 className="revisar-section-title">Saldo de Licencias del Docente</h3>
+                  <SaldoLicenciaCard
+                    saldoLicencia={saldoLicenciaDocente}
+                    highlightedMotivoId={detalle.motivoId ?? null}
+                    highlightedMotivoNombre={detalle.motivoNombre ?? null}
+                    variant="compact"
+                  />
+                </section>
+              )}
 
               {/* Designación y Cargos Asociados */}
               <section className="revisar-section-card">
