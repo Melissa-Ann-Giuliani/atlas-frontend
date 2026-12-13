@@ -8,7 +8,7 @@ import ImportarUsuariosModal from '../../components/ImportarUsuariosModal';
 import { FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight, FiChevronUp, FiChevronDown, FiUpload } from 'react-icons/fi';
 import { canImportUsers, isUnitAdmin, getUserUnitInfo } from '../../utils/auth';
 import type { LicenciaListadoItemDTO } from '../../utils/gestionLicencias';
-import { calculateDiasCumplidos } from '../../utils/saldoLicencias';
+import { formatDiasRestantesCell } from '../../utils/saldoLicencias';
 
 type SortDirection = 'asc' | 'desc';
 
@@ -38,7 +38,7 @@ type LicenciaSortColumn =
   | 'fechaInicio'
   | 'fechaFin'
   | 'diasUsados'
-  | 'diasCumplidos'
+  | 'diasRestantes'
   | 'estado';
 
 interface SortConfig<T extends string> {
@@ -938,12 +938,8 @@ export default function Listado({
       if (column === 'diasUsados') {
         return compareNumbers(a.diasUsados, b.diasUsados, multiplier);
       }
-      if (column === 'diasCumplidos') {
-        return compareNumbers(
-          calculateDiasCumplidos(a.fechaInicio, a.fechaFin, a.diasUsados),
-          calculateDiasCumplidos(b.fechaInicio, b.fechaFin, b.diasUsados),
-          multiplier
-        );
+      if (column === 'diasRestantes') {
+        return compareNumbers(a.diasRestantes, b.diasRestantes, multiplier);
       }
 
       const getTextValue = (l: Licencia): string => {
@@ -1139,7 +1135,7 @@ export default function Listado({
                         {renderSortHeader(licenciasSort, handleLicenciaSort, 'fechaInicio', 'Fecha Inicio')}
                         {renderSortHeader(licenciasSort, handleLicenciaSort, 'fechaFin', 'Fecha Fin')}
                         {renderSortHeader(licenciasSort, handleLicenciaSort, 'diasUsados', 'Duración (días)')}
-                        {renderSortHeader(licenciasSort, handleLicenciaSort, 'diasCumplidos', 'Días Cumplidos')}
+                        {renderSortHeader(licenciasSort, handleLicenciaSort, 'diasRestantes', 'Días Restantes')}
                         {renderSortHeader(licenciasSort, handleLicenciaSort, 'estado', 'Estado')}
                       </tr>
                     ) : (
@@ -1192,8 +1188,8 @@ export default function Listado({
                             <td>{formatDate(licencia.fechaInicio)}</td>
                             <td>{formatDate(licencia.fechaFin)}</td>
                             <td>{licencia.diasUsados ?? '-'}</td>
-                            <td title="Días cumplidos de esta licencia hasta la fecha">
-                              {calculateDiasCumplidos(licencia.fechaInicio, licencia.fechaFin, licencia.diasUsados)}
+                            <td title="Días restantes para que finalice esta licencia">
+                              {formatDiasRestantesCell(licencia.diasRestantes)}
                             </td>
                             <td>{licencia.estado}</td>
                           </tr>

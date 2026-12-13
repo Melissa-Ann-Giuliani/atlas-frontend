@@ -333,12 +333,14 @@
 .licencia-dias-container {
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
 }
 
 .licencia-progress-track {
   width: 130px;
   height: 10px;
+  flex-shrink: 0;
   background-color: #C4C6C3;
   border-radius: 999px;
   overflow: hidden;

@@ -98,7 +98,7 @@ export interface LicenciaDetailDTO {
   motivoRechazo?: string | null;
   cargosDetalle?: LicenciaCargoDetalleDTO[] | null;
   documentacionAdjunta?: LicenciaArchivoAdjuntoDTO[] | null;
-  diasRestantesPeriodo?: number | null;
+  diasRestantes?: number | null;
   saldoLicenciaDocente?: SaldoLicenciaDTO | null;
 }
 

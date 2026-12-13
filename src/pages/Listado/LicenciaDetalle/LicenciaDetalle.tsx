@@ -204,12 +204,35 @@ export default function LicenciaDetalle({ licencia, onBack, onLogout, onNavigate
     diasTotalesCalculados ??
     null;
 
-  // Days completed so far for this licencia
-  const diasCumplidos = calculateDiasCumplidos(
-    fechaInicio,
-    fechaFinActual || fechaFinEstimada,
-    diasTotales
-  );
+  // Remaining days for this active licencia (from backend GET /api/licencias/{id})
+  const rawDiasRestantes = detalle != null ? detalle.diasRestantes : licencia.diasRestantes;
+  const diasRestantesLicencia =
+    typeof rawDiasRestantes === 'number' && Number.isFinite(rawDiasRestantes)
+      ? Math.max(0, Math.trunc(rawDiasRestantes))
+      : null;
+
+  // Days completed so far for this licencia (aligned with backend diasRestantes when available)
+  const diasCumplidos =
+    diasRestantesLicencia != null && diasTotales != null && diasTotales > 0
+      ? Math.max(0, Math.min(diasTotales, diasTotales - diasRestantesLicencia))
+      : calculateDiasCumplidos(
+          fechaInicio,
+          fechaFinActual || fechaFinEstimada,
+          diasTotales
+        );
+
+  const diasRestantesText =
+    diasRestantesLicencia != null
+      ? `${diasRestantesLicencia} ${diasRestantesLicencia === 1 ? 'día restante' : 'días restantes'}`
+      : null;
+
+  const avanceLicenciaText = (() => {
+    const base =
+      diasTotales != null && diasTotales > 0
+        ? `${diasCumplidos} de ${diasTotales} días cumplidos`
+        : formatDiasLabel(diasCumplidos);
+    return diasRestantesText ? `${base} · ${diasRestantesText}` : base;
+  })();
 
   // Percentage completed of the progress bar
   const progressPercent = diasTotales != null && diasTotales > 0
@@ -437,13 +460,11 @@ export default function LicenciaDetalle({ licencia, onBack, onLogout, onNavigate
                         <span className="licencia-field-label">Avance de la Licencia</span>
                         <div className="licencia-dias-container">
                           <span className="licencia-field-value">
-                            {diasTotales != null && diasTotales > 0
-                              ? `${diasCumplidos} de ${diasTotales} días cumplidos`
-                              : formatDiasLabel(diasCumplidos)}
+                            {avanceLicenciaText}
                           </span>
                           <div
                             className="licencia-progress-track"
-                            title={`${diasCumplidos} de ${diasTotales ?? 0} días cumplidos (${progressPercent}%)`}
+                            title={`${avanceLicenciaText} (${progressPercent}%)`}
                           >
                             <div
                               className="licencia-progress-bar"
