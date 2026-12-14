@@ -167,6 +167,7 @@ export const isGlobalAdmin = (): boolean => {
     upper === 'ADMIN_GLOBAL' ||
     upper === 'ROLE_ADMIN_GLOBAL' ||
     upper === 'ADMIN GLOBAL' ||
+    upper === 'ADMINISTRADOR_GLOBAL' ||
     upper === 'ADMINISTRADOR GLOBAL' ||
     upper === 'ROLE_ADMINISTRADOR_GLOBAL'
   );
@@ -183,6 +184,8 @@ export const isUnitAdmin = (): boolean => {
     upper === 'ROLE_ADMIN_DE_UNIDAD' ||
     upper === 'ADMIN DE UNIDAD' ||
     upper === 'ADMIN UNIDAD' ||
+    upper === 'ADMINISTRADOR_DE_UNIDAD' ||
+    upper === 'ROLE_ADMINISTRADOR_DE_UNIDAD' ||
     upper === 'ADMINISTRADOR DE UNIDAD' ||
     upper === 'ADMINISTRADOR UNIDAD' ||
     upper === 'ROLE_ADMINISTRADOR_UNIDAD'

@@ -3,9 +3,12 @@ import './DocenteDetalle.css';
 import Sidebar from '../../../components/Sidebar';
 import Topbar from '../../../components/Topbar';
 import SaldoLicenciaCard from '../../../components/SaldoLicenciaCard';
+import NotificarErrorModal from '../../../components/NotificarErrorModal';
 import { tryDownloadBackendPdf } from '../../../utils/designacionPdf';
 import { normalizeSaldoLicencia, type SaldoLicenciaDTO } from '../../../utils/saldoLicencias';
-import { FiChevronLeft, FiCheckCircle, FiEdit3 } from 'react-icons/fi';
+import { getCurrentUserFromToken, isAuditor, isDocente } from '../../../utils/auth';
+import type { CampoDocente } from '../../../utils/alertasCorreccion';
+import { FiChevronLeft, FiCheckCircle, FiEdit3, FiAlertTriangle } from 'react-icons/fi';
 import { FaFilePdf, FaImage, FaCalendarAlt, FaPaperclip, FaFileWord, FaFileAlt } from 'react-icons/fa';
 import { HiOutlineDownload } from 'react-icons/hi';
 import { BiArchiveIn } from 'react-icons/bi';
@@ -39,6 +42,7 @@ interface DocenteDetailsDTO {
     tipoUnidadNombre: string;
   };
   designacionesYCargos: {
+    designacionId?: number;
     cargoId: number;
     legajo: number;
     nroResolucion: number;
@@ -63,6 +67,7 @@ interface DocenteDetailsDTO {
     plan?: number | null;
   }[];
   licenciasActuales: {
+    id?: number;
     nroResolucion: string;
     fechaInicio: string;
     fechaFin: string;
@@ -80,10 +85,35 @@ interface DocenteDetalleProps {
 
 export default function DocenteDetalle({ docente, onLogout, onNavigate }: DocenteDetalleProps) {
   const [detalle, setDetalle] = useState<DocenteDetailsDTO | null>(null);
+  const [resolvedDocenteId, setResolvedDocenteId] = useState<number | null>(docente.usuarioId ?? null);
   const [cargoDocs, setCargoDocs] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [reportModal, setReportModal] = useState<{
+    open: boolean;
+    campo?: CampoDocente;
+    referenciaId?: number | null;
+    referenciaLabel?: string | null;
+  }>({ open: false });
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const currentUser = getCurrentUserFromToken();
+  const canReportError =
+    resolvedDocenteId !== null &&
+    (isAuditor() || (isDocente() && currentUser.id === resolvedDocenteId));
+
+  const openReportErrorModal = (
+    campo?: CampoDocente,
+    referenciaId?: number | null,
+    referenciaLabel?: string | null
+  ) => {
+    setReportModal({
+      open: true,
+      campo,
+      referenciaId: referenciaId ?? null,
+      referenciaLabel: referenciaLabel ?? null,
+    });
+  };
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -145,10 +175,13 @@ export default function DocenteDetalle({ docente, onLogout, onNavigate }: Docent
       }
 
       if (!resolvedId) {
+        setResolvedDocenteId(null);
         setError('No se proporcionó un ID válido para el docente (usuarioId).');
         setIsLoading(false);
         return;
       }
+
+      setResolvedDocenteId(Number(resolvedId));
 
       setIsLoading(true);
       setError(null);
@@ -478,9 +511,20 @@ export default function DocenteDetalle({ docente, onLogout, onNavigate }: Docent
                   <div className={`status-badge ${(datosPersonales?.estado || docente.estado)?.toLowerCase().includes('licencia') ? 'licencia-status' : 'active-status'}`}>
                     <FiCheckCircle /> {datosPersonales?.estado || docente.estado || 'Activo'}
                   </div>
-                  <button className="edit-btn" onClick={() => onNavigate && onNavigate('modificar_docente', docente)}>
-                    <FiEdit3 /> Editar Docente
-                  </button>
+                  {canReportError && (
+                    <button
+                      type="button"
+                      className="report-error-btn"
+                      onClick={() => openReportErrorModal()}
+                    >
+                      <FiAlertTriangle aria-hidden="true" /> Notificar error
+                    </button>
+                  )}
+                  {!isAuditor() && (
+                    <button className="edit-btn" onClick={() => onNavigate && onNavigate('modificar_docente', docente)}>
+                      <FiEdit3 /> Editar Docente
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -522,7 +566,45 @@ export default function DocenteDetalle({ docente, onLogout, onNavigate }: Docent
                   </div>
 
                   <div className="section-block-left">
-                    <h2 className="section-title">Designación y Cargo</h2>
+                    <div className="section-title-row">
+                      <h2 className="section-title">Designación y Cargo</h2>
+                      {canReportError && designacion && (
+                        <div className="section-report-actions">
+                          <button
+                            type="button"
+                            className="item-report-btn"
+                            title="Notificar error en esta designación"
+                            onClick={() =>
+                              openReportErrorModal(
+                                'DESIGNACION',
+                                designacion.designacionId ?? null,
+                                designacion.nroResolucion
+                                  ? `Resolución N° ${designacion.nroResolucion}`
+                                  : 'Designación actual'
+                              )
+                            }
+                          >
+                            <FiAlertTriangle size={13} aria-hidden="true" /> Designación
+                          </button>
+                          <button
+                            type="button"
+                            className="item-report-btn"
+                            title="Notificar error en este cargo"
+                            onClick={() =>
+                              openReportErrorModal(
+                                'CARGO',
+                                designacion.cargoId ?? null,
+                                designacion.nroCargo
+                                  ? `Cargo N° ${designacion.nroCargo}`
+                                  : 'Cargo actual'
+                              )
+                            }
+                          >
+                            <FiAlertTriangle size={13} aria-hidden="true" /> Cargo
+                          </button>
+                        </div>
+                      )}
+                    </div>
                     <hr className="section-divider" />
 
                     <div className="info-grid-2">
@@ -587,6 +669,7 @@ export default function DocenteDetalle({ docente, onLogout, onNavigate }: Docent
                             <th>Función</th>
                             <th>Origen</th>
                             <th>Horas</th>
+                            {canReportError && <th className="report-col-th" aria-label="Notificar error" />}
                           </tr>
                         </thead>
                         <tbody>
@@ -601,12 +684,31 @@ export default function DocenteDetalle({ docente, onLogout, onNavigate }: Docent
                                   <td>{act.funcionNombre}</td>
                                   <td>{origen}</td>
                                   <td>{act.funcionHoras}</td>
+                                  {canReportError && (
+                                    <td className="report-col-td">
+                                      <button
+                                        type="button"
+                                        className="item-report-icon-btn"
+                                        title={`Notificar error en función: ${act.funcionNombre}`}
+                                        aria-label={`Notificar error en función ${act.funcionNombre}`}
+                                        onClick={() =>
+                                          openReportErrorModal(
+                                            'FUNCION',
+                                            act.funcionId ?? null,
+                                            `${act.funcionNombre} — ${act.materiaNombre}`
+                                          )
+                                        }
+                                      >
+                                        <FiAlertTriangle size={14} aria-hidden="true" />
+                                      </button>
+                                    </td>
+                                  )}
                                 </tr>
                               );
                             })
                           ) : (
                             <tr>
-                              <td colSpan={4} style={{ textAlign: 'center', padding: '16px' }}>No hay actividades registradas</td>
+                              <td colSpan={canReportError ? 5 : 4} style={{ textAlign: 'center', padding: '16px' }}>No hay actividades registradas</td>
                             </tr>
                           )}
                         </tbody>
@@ -629,6 +731,7 @@ export default function DocenteDetalle({ docente, onLogout, onNavigate }: Docent
                               <th>Motivo</th>
                               <th>Fecha Inicio</th>
                               <th>Fecha Fin</th>
+                              {canReportError && <th className="report-col-th" aria-label="Notificar error" />}
                             </tr>
                           </thead>
                           <tbody>
@@ -637,6 +740,27 @@ export default function DocenteDetalle({ docente, onLogout, onNavigate }: Docent
                                 <td>{lic.motivo}</td>
                                 <td>{formatDate(lic.fechaInicio)}</td>
                                 <td>{formatDate(lic.fechaFin)}</td>
+                                {canReportError && (
+                                  <td className="report-col-td">
+                                    <button
+                                      type="button"
+                                      className="item-report-icon-btn"
+                                      title={`Notificar error en licencia: ${lic.motivo}`}
+                                      aria-label={`Notificar error en licencia ${lic.motivo}`}
+                                      onClick={() =>
+                                        openReportErrorModal(
+                                          'LICENCIA',
+                                          lic.id ?? null,
+                                          lic.nroResolucion
+                                            ? `${lic.motivo} (Res. ${lic.nroResolucion})`
+                                            : lic.motivo
+                                        )
+                                      }
+                                    >
+                                      <FiAlertTriangle size={14} aria-hidden="true" />
+                                    </button>
+                                  </td>
+                                )}
                               </tr>
                             ))}
                           </tbody>
@@ -693,7 +817,27 @@ export default function DocenteDetalle({ docente, onLogout, onNavigate }: Docent
                                     <div className={`doc-icon ${className}`}>
                                       {icon}
                                     </div>
-                                    <HiOutlineDownload className="download-icon" />
+                                    <div className="doc-card-top-actions">
+                                      {canReportError && (
+                                        <button
+                                          type="button"
+                                          className="item-report-icon-btn"
+                                          title={`Notificar error en documento: ${doc.name}`}
+                                          aria-label={`Notificar error en documento ${doc.name}`}
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            openReportErrorModal(
+                                              'DOCUMENTACION',
+                                              doc.id ?? null,
+                                              doc.name
+                                            );
+                                          }}
+                                        >
+                                          <FiAlertTriangle size={14} aria-hidden="true" />
+                                        </button>
+                                      )}
+                                      <HiOutlineDownload className="download-icon" />
+                                    </div>
                                   </div>
                                   <div className="doc-card-bottom">
                                     <h5 className="doc-name">{doc.name}</h5>
@@ -723,6 +867,25 @@ export default function DocenteDetalle({ docente, onLogout, onNavigate }: Docent
           </div>
         </main>
       </div>
+
+      {canReportError && resolvedDocenteId !== null && (
+        <NotificarErrorModal
+          open={reportModal.open}
+          onClose={() => setReportModal((prev) => ({ ...prev, open: false }))}
+          docenteId={resolvedDocenteId}
+          docenteNombre={
+            datosPersonales
+              ? `${datosPersonales.apellido}, ${datosPersonales.nombre}`
+              : docente.apellido
+                ? `${docente.apellido}, ${docente.nombre}`
+                : docente.nombre
+          }
+          initialCampo={reportModal.campo}
+          referenciaId={reportModal.referenciaId}
+          referenciaLabel={reportModal.referenciaLabel}
+          onLogout={onLogout}
+        />
+      )}
     </div>
   );
 }
