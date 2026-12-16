@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { FiHome, FiList, FiFileText, FiBookOpen, FiClock, FiHelpCircle, FiChevronsLeft, FiChevronsRight, FiAlertCircle } from "react-icons/fi";
-import { isDocente, isGlobalAdmin, isUnitAdmin } from '../utils/auth';
+import { FiHome, FiList, FiFileText, FiBookOpen, FiClock, FiHelpCircle, FiChevronsLeft, FiChevronsRight } from "react-icons/fi";
+import { isDocente } from '../utils/auth';
 import './Sidebar.css';
 
 // SVG Icons
@@ -24,10 +24,6 @@ const HistoryIcon = () => (
   <FiClock size={24} />
 );
 
-const AlertsIcon = () => (
-  <FiAlertCircle size={24} />
-);
-
 const HelpIcon = () => (
   <FiHelpCircle size={28} />
 );
@@ -38,7 +34,7 @@ const CollapseIcon = ({ isCollapsed }: { isCollapsed: boolean }) => (
     <FiChevronsLeft size={32} />
 );
 
-export type SidebarItem = 'inicio' | 'listado' | 'tramites' | 'gestion' | 'historial' | 'alertas' | 'perfil' | 'solicitar_licencia';
+export type SidebarItem = 'inicio' | 'listado' | 'tramites' | 'gestion' | 'historial' | 'perfil' | 'solicitar_licencia';
 export type SidebarMode = 'admin' | 'docente';
 
 interface SidebarProps {
@@ -162,12 +158,6 @@ export default function Sidebar({ activeItem, onNavigate, mode = 'admin' }: Side
               <a href="/historial" className={`nav-item ${activeItem === 'historial' ? 'active' : ''}`} title={isCollapsed ? 'Historial' : undefined} aria-label="Historial" onClick={(e) => handleNavClick(e, 'historial')}>
                 <HistoryIcon />
                 <span>Historial</span>
-              </a>
-            )}
-            {(isGlobalAdmin() || isUnitAdmin()) && (
-              <a href="/alertas" className={`nav-item ${activeItem === 'alertas' ? 'active' : ''}`} title={isCollapsed ? 'Alertas' : undefined} aria-label="Alertas" onClick={(e) => handleNavClick(e, 'alertas')}>
-                <AlertsIcon />
-                <span>Alertas</span>
               </a>
             )}
           </>

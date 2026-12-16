@@ -60,10 +60,10 @@
   border: 1px solid #D7CAB2;
   border-radius: 8px;
   padding: 24px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
   display: flex;
   flex-direction: column;
-  flex: 1;
+  flex: 1 0 auto;
   box-sizing: border-box;
 }
 
@@ -107,7 +107,7 @@
 }
 
 .gestion-cards-row-top {
-  justify-content: space-between;
+  justify-content: center;
 }
 
 .gestion-cards-row-bottom {
@@ -156,6 +156,10 @@
   animation-delay: 0.24s;
 }
 
+.gestion-cards-row-bottom .gestion-card:nth-child(3) {
+  animation-delay: 0.29s;
+}
+
 @keyframes cardEntrance {
   from {
     opacity: 0;
@@ -202,6 +206,10 @@
 
 .header-vencimientos {
   background-color: var(--btn-expiring, #E6456B);
+}
+
+.header-alertas {
+  background-color: var(--btn-warning, #DE7200);
 }
 
 /* Card Body */
@@ -384,7 +392,44 @@
   outline-offset: 2px;
 }
 
+.alertas-link {
+  color: #B85A00;
+}
+
+.alertas-link:hover {
+  background-color: rgba(222, 114, 0, 0.12);
+  color: #9A4A00;
+  box-shadow: 0 2px 8px rgba(222, 114, 0, 0.14);
+}
+
+.alertas-link:focus-visible {
+  outline: 2px solid var(--btn-warning, #DE7200);
+  outline-offset: 2px;
+}
+
 /* Responsive adjustments */
+@media (max-height: 760px) {
+  .gestion-content-area {
+    padding: 18px 24px;
+  }
+
+  .gestion-container-card {
+    padding: 18px 24px;
+  }
+
+  .gestion-title {
+    font-size: 34px;
+  }
+
+  .gestion-divider {
+    margin-bottom: 18px;
+  }
+
+  .gestion-cards-container {
+    gap: 18px;
+  }
+}
+
 @media (max-width: 1024px) {
 
   .gestion-cards-row-top,

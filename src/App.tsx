@@ -36,6 +36,7 @@ const getPathFromPage = (page: Page): string => {
   if (page === 'licencia_detalle') return 'listado/licencia_detalle';
   if (page === 'tramites' || page === 'designacion') return 'tramites';
   if (page === 'vencimientos') return 'gestion/vencimientos';
+  if (page === 'alertas') return 'gestion/alertas';
   if (page === 'modificar_docente' || page === 'modificar_usuario') return 'gestion/modificar_usuario';
   if (page === 'baja_usuario') return 'gestion/baja_usuario';
   if (page === 'nuevo_usuario') return 'gestion/nuevo_usuario';
@@ -814,7 +815,13 @@ function App() {
           if (!(isGlobalAdmin() || isUnitAdmin())) {
             return <Inicio onLogout={handleLogout} onNavigate={handleNavigate} />;
           }
-          return <AlertasCorreccion onLogout={handleLogout} onNavigate={handleNavigate} />;
+          return (
+            <AlertasCorreccion
+              onLogout={handleLogout}
+              onNavigate={handleNavigate}
+              onBack={() => handleNavigate('gestion')}
+            />
+          );
 
         case 'perfil':
           return <Perfil onLogout={handleLogout} onNavigate={handleNavigate} />;

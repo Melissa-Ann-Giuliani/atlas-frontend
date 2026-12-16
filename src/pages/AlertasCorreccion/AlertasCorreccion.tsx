@@ -35,6 +35,7 @@ type AlertasTargetPage = SidebarItem | 'docente_detalle' | 'modificar_docente';
 interface AlertasCorreccionProps {
   onLogout?: () => void;
   onNavigate?: (page: AlertasTargetPage, data?: unknown) => void;
+  onBack?: () => void;
 }
 
 type LooseRecord = Record<string, unknown>;
@@ -64,7 +65,7 @@ const ESTADO_TABS: { value: EstadoAlertaFiltro; label: string }[] = [
   { value: 'TODAS', label: 'Todas' },
 ];
 
-export default function AlertasCorreccion({ onLogout, onNavigate }: AlertasCorreccionProps) {
+export default function AlertasCorreccion({ onLogout, onNavigate, onBack }: AlertasCorreccionProps) {
   const userIsGlobalAdmin = useMemo(() => isGlobalAdmin(), []);
   const userIsUnitAdmin = useMemo(() => isUnitAdmin(), []);
   const canAccess = userIsGlobalAdmin || userIsUnitAdmin;
@@ -360,6 +361,14 @@ export default function AlertasCorreccion({ onLogout, onNavigate }: AlertasCorre
     });
   };
 
+  const handleBack = () => {
+    if (onBack) {
+      onBack();
+    } else {
+      onNavigate?.('gestion');
+    }
+  };
+
   const hasActiveFilters = Boolean(selectedDocenteFilter || (userIsGlobalAdmin && selectedUnidadId));
 
   return (
@@ -367,10 +376,16 @@ export default function AlertasCorreccion({ onLogout, onNavigate }: AlertasCorre
       <Topbar onLogout={onLogout} onNavigate={onNavigate} />
 
       <div className="dashboard-body">
-        <Sidebar activeItem="alertas" onNavigate={onNavigate} />
+        <Sidebar activeItem="gestion" onNavigate={onNavigate} />
 
         <main className="main-content">
           <div className="content-area alertas-content-area">
+            <div className="alertas-top-nav">
+              <button type="button" className="alertas-back-btn" onClick={handleBack}>
+                <FiChevronLeft className="alertas-back-icon" aria-hidden="true" />
+                <span>Retroceder</span>
+              </button>
+            </div>
             {!canAccess ? (
               <section className="alertas-container-card alertas-forbidden" role="alert">
                 <FiShieldOff size={40} aria-hidden="true" />
