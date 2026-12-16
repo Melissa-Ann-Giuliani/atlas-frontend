@@ -119,6 +119,42 @@
   border-color: #3a3a3a;
 }
 
+.password-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input-wrapper .form-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding-right: 40px;
+}
+
+.password-toggle-button {
+  position: absolute;
+  right: 8px;
+  background: none;
+  border: none;
+  padding: 4px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #555;
+  border-radius: 4px;
+  transition: color 0.2s;
+}
+
+.password-toggle-button:hover {
+  color: #1a1a1a;
+}
+
+.password-toggle-button:focus-visible {
+  outline: 2px solid #3a3a3a;
+  outline-offset: 1px;
+}
+
 .login-button {
   background-color: #2d2d2d;
   color: white;

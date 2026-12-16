@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { FiEye, FiEyeOff } from 'react-icons/fi';
 import certFfhaLogo from '../../assets/membrete/cert-ffha.png';
 import { saveUserRoleFromLogin, setCachedUserProfileSummary } from '../../utils/auth';
 import './Login.css';
@@ -9,6 +10,7 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
   // Login states
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
   // Forgot password states
@@ -122,17 +124,28 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
 
               <div className="form-group">
                 <label htmlFor="password">Contraseña</label>
-                <input
-                  type="password"
-                  id="password"
-                  placeholder="Ingrese valor"
-                  className={`form-input ${errorMessage ? 'input-error' : ''}`}
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value);
-                    if (errorMessage) setErrorMessage('');
-                  }}
-                />
+                <div className="password-input-wrapper">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    id="password"
+                    placeholder="Ingrese valor"
+                    className={`form-input ${errorMessage ? 'input-error' : ''}`}
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (errorMessage) setErrorMessage('');
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="password-toggle-button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                    aria-pressed={showPassword}
+                  >
+                    {showPassword ? <FiEyeOff size={18} aria-hidden="true" /> : <FiEye size={18} aria-hidden="true" />}
+                  </button>
+                </div>
               </div>
 
               <button type="submit" className="login-button">
@@ -141,7 +154,7 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
             </form>
 
             <div className="forgot-password">
-              <p>Ha olvidado su contraseña?</p>
+              <p>¿Ha olvidado su contraseña?</p>
               <a
                 href="#"
                 className="forgot-link"
