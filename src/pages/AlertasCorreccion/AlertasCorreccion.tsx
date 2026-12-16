@@ -3,6 +3,7 @@ import {
   FiAlertCircle,
   FiCheck,
   FiCheckCircle,
+  FiChevronDown,
   FiChevronLeft,
   FiChevronRight,
   FiEdit3,
@@ -351,6 +352,7 @@ export default function AlertasCorreccion({ onLogout, onNavigate, onBack }: Aler
       usuarioId: alerta.docenteId,
       nombre: alerta.docenteNombreCompleto,
       rol: 'DOCENTE',
+      alertaCorreccion: alerta,
     });
   };
 
@@ -526,6 +528,7 @@ export default function AlertasCorreccion({ onLogout, onNavigate, onBack }: Aler
                             </option>
                           ))}
                         </select>
+                        <FiChevronDown className="alertas-select-caret" aria-hidden="true" />
                       </div>
                     )}
 

@@ -6,6 +6,7 @@ import '../GestionForm.css';
 import Sidebar from '../../../components/Sidebar';
 import Topbar from '../../../components/Topbar';
 import {
+  FiAlertTriangle,
   FiChevronLeft,
   FiChevronDown,
   FiTrash2,
@@ -15,7 +16,15 @@ import {
   FiEye,
   FiEyeOff,
   FiCalendar,
+  FiX,
 } from 'react-icons/fi';
+import {
+  actualizarEstadoAlerta,
+  AlertaApiError,
+  formatUsuarioResumen,
+  getCampoDocenteLabel,
+  type AlertaCorreccionResponseDTO,
+} from '../../../utils/alertasCorreccion';
 
 registerLocale('es', es);
 
@@ -324,6 +333,19 @@ function calculateUserCloseness(user: any, rawQuery: string): number {
   return 0;
 }
 
+const ALERTA_CAMPO_TO_FORM_FIELD: Partial<Record<string, keyof FormState>> = {
+  APELLIDO: 'apellido',
+  NOMBRE: 'nombre',
+  CORREO: 'correo',
+  TIPO_DNI: 'tipoDni',
+  DNI: 'numeroDni',
+  CUIL: 'cuil',
+  DOMICILIO: 'domicilio',
+  EMAIL_INSTITUCIONAL: 'emailInstitucional',
+  FECHA_INGRESO: 'fechaIngreso',
+  ANTIG_PREVIA: 'antigPrevia',
+};
+
 export default function ModificarUsuario({
   initialDocente,
   onLogout,
@@ -334,6 +356,9 @@ export default function ModificarUsuario({
   const [isSearching, setIsSearching] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [formData, setFormData] = useState<FormState>(initialFormState);
+  const [alertaContext, setAlertaContext] = useState<AlertaCorreccionResponseDTO | null>(
+    () => initialDocente?.alertaCorreccion || null
+  );
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'error' | 'info';
     message: string;
@@ -615,9 +640,10 @@ export default function ModificarUsuario({
     }
   }, [isAdminUnidad, formData.dependencia]);
 
-  // Handle initialDocente prop if provided (e.g. from DocenteDetalle edit button)
+  // Handle initialDocente prop if provided (e.g. from DocenteDetalle or AlertasCorreccion edit button)
   useEffect(() => {
     if (initialDocente) {
+      setAlertaContext(initialDocente.alertaCorreccion || null);
       const targetId = initialDocente.usuarioId || initialDocente.id;
       const targetName =
         initialDocente.apellido && initialDocente.nombre
@@ -1027,6 +1053,9 @@ export default function ModificarUsuario({
     setShowSuggestions(false);
     setActiveSuggestionIndex(-1);
     setSearchQuery(sug.nombreCompleto);
+    if (alertaContext && sug.id && sug.id !== alertaContext.docenteId) {
+      setAlertaContext(null);
+    }
     const resolvedRole = sug.role || selectedFilterRole;
     if (sug.id) {
       loadUserDetails(sug.id, resolvedRole, sug.userData);
@@ -1201,6 +1230,7 @@ export default function ModificarUsuario({
   const handleClear = () => {
     setFormData({ ...initialFormState, rol: selectedFilterRole });
     setSearchQuery('');
+    setAlertaContext(null);
     setFeedback({
       type: 'info',
       message: 'Los campos del formulario han sido limpiados.',
@@ -1447,11 +1477,40 @@ export default function ModificarUsuario({
           }, 300);
         }
 
-        setFeedback({
-          type: 'success',
-          message:
-            `${isDocente ? 'Docente' : isAdminGlobal ? 'Administrador Global' : isAdminUnidad ? 'Administrador de Unidad' : isAuditor ? 'Auditor' : 'Usuario'} "${formData.apellido.trim()}, ${formData.nombre.trim()}" modificado exitosamente.`,
-        });
+        const baseSuccessMessage =
+          `${isDocente ? 'Docente' : isAdminGlobal ? 'Administrador Global' : isAdminUnidad ? 'Administrador de Unidad' : isAuditor ? 'Auditor' : 'Usuario'} "${formData.apellido.trim()}, ${formData.nombre.trim()}" modificado exitosamente.`;
+
+        if (alertaContext && alertaContext.estado === 'PENDIENTE') {
+          try {
+            await actualizarEstadoAlerta(alertaContext.id, 'RESUELTA', onLogout);
+            setAlertaContext(null);
+            setFeedback({
+              type: 'success',
+              message: `${baseSuccessMessage} La alerta de corrección fue marcada como resuelta.`,
+            });
+          } catch (alertaErr) {
+            if (alertaErr instanceof AlertaApiError && alertaErr.status === 409) {
+              setAlertaContext(null);
+              setFeedback({
+                type: 'success',
+                message: `${baseSuccessMessage} La alerta ya había sido resuelta o descartada.`,
+              });
+            } else {
+              setFeedback({
+                type: 'success',
+                message: `${baseSuccessMessage} No se pudo marcar la alerta como resuelta automáticamente.`,
+              });
+            }
+          }
+        } else {
+          if (alertaContext) {
+            setAlertaContext(null);
+          }
+          setFeedback({
+            type: 'success',
+            message: baseSuccessMessage,
+          });
+        }
       } else {
         console.warn('Backend returned error response:', response.status, data);
         const errorMsg =
@@ -1489,6 +1548,18 @@ export default function ModificarUsuario({
       window.history.back();
     }
   };
+
+  const highlightedField: keyof FormState | null = alertaContext
+    ? ALERTA_CAMPO_TO_FORM_FIELD[String(alertaContext.campo || '').toUpperCase()] ?? null
+    : null;
+
+  const fieldClass = (field: keyof FormState) =>
+    `gestion-field${highlightedField === field ? ' gestion-field--highlighted' : ''}`;
+
+  const renderAlertaTag = (field: keyof FormState) =>
+    highlightedField === field ? (
+      <span className="gestion-field-alerta-tag">Reportado</span>
+    ) : null;
 
   return (
     <div className="gestion-page gestion-page--modificar">
@@ -1628,6 +1699,63 @@ export default function ModificarUsuario({
                 </div>
 
                 <div className="gestion-card-body">
+                  {alertaContext && (
+                    <div className="gestion-alerta-reminder" role="note" aria-label="Recordatorio de corrección">
+                      <div className="gestion-alerta-reminder-header">
+                        <div className="gestion-alerta-reminder-title-group">
+                          <FiAlertTriangle className="gestion-alerta-reminder-icon" aria-hidden="true" />
+                          <span className="gestion-alerta-reminder-title">
+                            Recordatorio de corrección
+                          </span>
+                          <span className="gestion-alerta-reminder-field-pill">
+                            {alertaContext.campoEtiqueta || getCampoDocenteLabel(alertaContext.campo)}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          className="gestion-alerta-reminder-close"
+                          onClick={() => setAlertaContext(null)}
+                          aria-label="Ocultar recordatorio"
+                          title="Ocultar recordatorio"
+                        >
+                          <FiX size={16} aria-hidden="true" />
+                        </button>
+                      </div>
+
+                      <div className="gestion-alerta-reminder-body">
+                        {alertaContext.descripcion ? (
+                          <p className="gestion-alerta-reminder-desc">
+                            <strong>Corrección solicitada:</strong> {alertaContext.descripcion}
+                          </p>
+                        ) : (
+                          <p className="gestion-alerta-reminder-desc gestion-alerta-reminder-desc--muted">
+                            No se incluyó una descripción adicional en el reporte.
+                          </p>
+                        )}
+                        <div className="gestion-alerta-reminder-meta">
+                          {alertaContext.valorActual && (
+                            <span className="gestion-alerta-reminder-meta-item">
+                              Valor reportado:{' '}
+                              <code className="gestion-alerta-reminder-code">
+                                {alertaContext.valorActual}
+                              </code>
+                            </span>
+                          )}
+                          {alertaContext.reportadoPor && (
+                            <span className="gestion-alerta-reminder-meta-item">
+                              Reportado por: <strong>{formatUsuarioResumen(alertaContext.reportadoPor)}</strong>
+                            </span>
+                          )}
+                          {!ALERTA_CAMPO_TO_FORM_FIELD[String(alertaContext.campo || '').toUpperCase()] && (
+                            <span className="gestion-alerta-reminder-meta-note">
+                              Este campo no se modifica desde este formulario.
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                   {feedback && (
                     <div className={`gestion-feedback feedback-${feedback.type}`}>
                       {feedback.message}
@@ -1649,9 +1777,9 @@ export default function ModificarUsuario({
 
                     <div className="gestion-grid-3">
                       {/* Apellido */}
-                      <div className="gestion-field">
+                      <div className={fieldClass('apellido')}>
                         <label htmlFor="apellido" className="gestion-label">
-                          Apellido *
+                          Apellido * {renderAlertaTag('apellido')}
                         </label>
                         <input
                           id="apellido"
@@ -1666,9 +1794,9 @@ export default function ModificarUsuario({
                       </div>
 
                       {/* Nombre */}
-                      <div className="gestion-field">
+                      <div className={fieldClass('nombre')}>
                         <label htmlFor="nombre" className="gestion-label">
-                          Nombre *
+                          Nombre * {renderAlertaTag('nombre')}
                         </label>
                         <input
                           id="nombre"
@@ -1683,9 +1811,9 @@ export default function ModificarUsuario({
                       </div>
 
                       {/* Correo Electrónico */}
-                      <div className="gestion-field">
+                      <div className={fieldClass('correo')}>
                         <label htmlFor="correo" className="gestion-label">
-                          Correo Electrónico *
+                          Correo Electrónico * {renderAlertaTag('correo')}
                         </label>
                         <input
                           id="correo"
@@ -1961,9 +2089,9 @@ export default function ModificarUsuario({
                       <div className="gestion-extra-section">
                         <div className="gestion-grid-4">
                           {/* Fila 1 */}
-                          <div className="gestion-field">
+                          <div className={fieldClass('tipoDni')}>
                             <label htmlFor="tipoDni" className="gestion-label">
-                              Tipo DNI *
+                              Tipo DNI * {renderAlertaTag('tipoDni')}
                             </label>
                             <div className="gestion-select-wrapper">
                               <select
@@ -1988,9 +2116,9 @@ export default function ModificarUsuario({
                             </div>
                           </div>
 
-                          <div className="gestion-field">
+                          <div className={fieldClass('numeroDni')}>
                             <label htmlFor="numeroDni" className="gestion-label">
-                              Número *
+                              Número * {renderAlertaTag('numeroDni')}
                             </label>
                             <input
                               id="numeroDni"
@@ -2004,9 +2132,9 @@ export default function ModificarUsuario({
                             />
                           </div>
 
-                          <div className="gestion-field">
+                          <div className={fieldClass('cuil')}>
                             <label htmlFor="cuil" className="gestion-label">
-                              CUIL *
+                              CUIL * {renderAlertaTag('cuil')}
                             </label>
                             <input
                               id="cuil"
@@ -2020,9 +2148,9 @@ export default function ModificarUsuario({
                             />
                           </div>
 
-                          <div className="gestion-field">
+                          <div className={fieldClass('domicilio')}>
                             <label htmlFor="domicilio" className="gestion-label">
-                              Domicilio
+                              Domicilio {renderAlertaTag('domicilio')}
                             </label>
                             <input
                               id="domicilio"
@@ -2037,9 +2165,9 @@ export default function ModificarUsuario({
                           </div>
 
                           {/* Fila 2 */}
-                          <div className="gestion-field">
+                          <div className={fieldClass('emailInstitucional')}>
                             <label htmlFor="emailInstitucional" className="gestion-label">
-                              Email Institucional
+                              Email Institucional {renderAlertaTag('emailInstitucional')}
                             </label>
                             <input
                               id="emailInstitucional"
@@ -2053,9 +2181,9 @@ export default function ModificarUsuario({
                             />
                           </div>
 
-                          <div className="gestion-field">
+                          <div className={fieldClass('fechaIngreso')}>
                             <label htmlFor="fechaIngreso" className="gestion-label">
-                              Fecha de Ingreso a la Universidad
+                              Fecha de Ingreso a la Universidad {renderAlertaTag('fechaIngreso')}
                             </label>
                             <div className="gestion-datepicker-container">
                               <DatePicker
@@ -2078,9 +2206,9 @@ export default function ModificarUsuario({
                             </div>
                           </div>
 
-                          <div className="gestion-field">
+                          <div className={fieldClass('antigPrevia')}>
                             <label htmlFor="antigPrevia" className="gestion-label">
-                              Antigüedad Previa
+                              Antigüedad Previa {renderAlertaTag('antigPrevia')}
                             </label>
                             <input
                               id="antigPrevia"

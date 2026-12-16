@@ -191,21 +191,8 @@ export default function NotificarErrorModal({
             <h2 className="nem-success-heading">Notificación enviada</h2>
             <p className="nem-success-text">
               Se registró la alerta de corrección para el campo{' '}
-              <strong>{createdAlerta.campoEtiqueta}</strong>.
-              {typeof createdAlerta.destinatariosNotificados === 'number' &&
-                createdAlerta.destinatariosNotificados > 0 && (
-                  <>
-                    {' '}
-                    Se notificó a{' '}
-                    <strong>
-                      {createdAlerta.destinatariosNotificados}{' '}
-                      {createdAlerta.destinatariosNotificados === 1
-                        ? 'administrador'
-                        : 'administradores'}
-                    </strong>
-                    .
-                  </>
-                )}
+              <strong>{createdAlerta.campoEtiqueta}</strong> y fue derivada a los administradores
+              para su revisión.
             </p>
             {createdAlerta.valorActual && (
               <div className="nem-captured-box">

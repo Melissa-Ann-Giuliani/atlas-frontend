@@ -323,8 +323,14 @@ body.dark-theme .alertas-back-btn:hover {
   color: var(--users-neutral-500, #757873);
 }
 
+.alertas-unidad-filter {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
 .alertas-select {
-  padding: 8px 12px;
+  padding: 8px 34px 8px 12px;
   border: 1px solid var(--users-secondary-300, #c8b593);
   border-radius: 8px;
   background-color: #ffffff;
@@ -332,6 +338,20 @@ body.dark-theme .alertas-back-btn:hover {
   font-size: 13.5px;
   font-family: inherit;
   min-width: 190px;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+}
+
+.alertas-select-caret {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--users-neutral-600, #626560);
+  font-size: 16px;
 }
 
 .alertas-clear-all-btn {
@@ -792,4 +812,8 @@ body.dark-theme .alertas-suggestion-item {
 
 body.dark-theme .alertas-suggestion-item:hover {
   background-color: #252c28;
+}
+
+body.dark-theme .alertas-select-caret {
+  color: #d1d5db;
 }
