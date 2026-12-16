@@ -21,11 +21,12 @@ import BajaCatedra from './pages/Gestion/BajaCatedra/BajaCatedra'
 import Vencimientos from './pages/Gestion/Vencimientos/Vencimientos'
 import Designacion, { type TramiteTab } from './pages/Tramites/Designacion/Designacion'
 import Historial, { type HistorialTab } from './pages/Historial/Historial'
+import AlertasCorreccion from './pages/AlertasCorreccion/AlertasCorreccion'
 import Perfil from './pages/Perfil/Perfil'
 import InicioDocente from './pages/Docente/InicioDocente/InicioDocente'
 import SolicitarLicencia from './pages/Docente/SolicitarLicencia/SolicitarLicencia'
 
-type Page = 'inicio' | 'listado' | 'tramites' | 'designacion' | 'gestion' | 'vencimientos' | 'historial' | 'perfil' | 'solicitar_licencia' | 'docente_detalle' | 'cargo_detalle' | 'licencia_detalle' | 'modificar_docente' | 'modificar_usuario' | 'baja_usuario' | 'nuevo_usuario' | 'alta_cargo' | 'modificar_cargo' | 'baja_cargo' | 'alta_materia' | 'modificar_materia' | 'baja_materia' | 'alta_catedra' | 'modificar_catedra' | 'baja_catedra';
+type Page = 'inicio' | 'listado' | 'tramites' | 'designacion' | 'gestion' | 'vencimientos' | 'historial' | 'alertas' | 'perfil' | 'solicitar_licencia' | 'docente_detalle' | 'cargo_detalle' | 'licencia_detalle' | 'modificar_docente' | 'modificar_usuario' | 'baja_usuario' | 'nuevo_usuario' | 'alta_cargo' | 'modificar_cargo' | 'baja_cargo' | 'alta_materia' | 'modificar_materia' | 'baja_materia' | 'alta_catedra' | 'modificar_catedra' | 'baja_catedra';
 
 const DOCENTE_ALLOWED_PAGES: ReadonlySet<Page> = new Set<Page>(['inicio', 'perfil', 'solicitar_licencia']);
 
@@ -35,6 +36,7 @@ const getPathFromPage = (page: Page): string => {
   if (page === 'licencia_detalle') return 'listado/licencia_detalle';
   if (page === 'tramites' || page === 'designacion') return 'tramites';
   if (page === 'vencimientos') return 'gestion/vencimientos';
+  if (page === 'alertas') return 'gestion/alertas';
   if (page === 'modificar_docente' || page === 'modificar_usuario') return 'gestion/modificar_usuario';
   if (page === 'baja_usuario') return 'gestion/baja_usuario';
   if (page === 'nuevo_usuario') return 'gestion/nuevo_usuario';
@@ -85,6 +87,9 @@ const getPageFromPath = (path: string): Page => {
   if (cleanPath === 'gestion/modificar_catedra') return 'modificar_catedra';
   if (cleanPath === 'gestion/baja_catedra') return 'baja_catedra';
   if (cleanPath === 'gestion/vencimientos' || cleanPath === 'vencimientos') return 'vencimientos';
+  if (cleanPath === 'alertas' || cleanPath === 'alertas-correccion' || cleanPath === 'gestion/alertas') {
+    return (isGlobalAdmin() || isUnitAdmin()) ? 'alertas' : 'inicio';
+  }
   if (cleanPath === 'gestion/baja_cargo') {
     return isGlobalAdmin() ? 'baja_cargo' : 'gestion';
   }
@@ -106,8 +111,11 @@ const getPageFromPath = (path: string): Page => {
     return isDocente() ? 'perfil' : 'historial';
   }
 
-  const validPages: Page[] = ['inicio', 'listado', 'tramites', 'designacion', 'gestion', 'vencimientos', 'historial', 'perfil', 'solicitar_licencia', 'docente_detalle', 'cargo_detalle', 'licencia_detalle', 'modificar_docente', 'modificar_usuario', 'baja_usuario', 'nuevo_usuario', 'alta_cargo', 'modificar_cargo', 'baja_cargo', 'alta_materia', 'modificar_materia', 'baja_materia', 'alta_catedra', 'modificar_catedra', 'baja_catedra'];
+  const validPages: Page[] = ['inicio', 'listado', 'tramites', 'designacion', 'gestion', 'vencimientos', 'historial', 'alertas', 'perfil', 'solicitar_licencia', 'docente_detalle', 'cargo_detalle', 'licencia_detalle', 'modificar_docente', 'modificar_usuario', 'baja_usuario', 'nuevo_usuario', 'alta_cargo', 'modificar_cargo', 'baja_cargo', 'alta_materia', 'modificar_materia', 'baja_materia', 'alta_catedra', 'modificar_catedra', 'baja_catedra'];
   const resolved = validPages.includes(cleanPath as Page) ? (cleanPath as Page) : (isDocente() ? 'perfil' : 'inicio');
+  if (resolved === 'alertas' && !(isGlobalAdmin() || isUnitAdmin())) {
+    return 'inicio';
+  }
   if (resolved === 'baja_cargo' && !isGlobalAdmin()) {
     return 'gestion';
   }
@@ -124,7 +132,7 @@ const getPageFromPath = (path: string): Page => {
 };
 
 import IdleTimeoutModal from './components/IdleTimeoutModal.tsx';
-import { ATLAS_NAVIGATE_EVENT, AUTH_EXPIRED_EVENT, clearSession, isDocente, isGlobalAdmin, isTokenExpired } from './utils/auth';
+import { ATLAS_NAVIGATE_EVENT, AUTH_EXPIRED_EVENT, clearSession, isDocente, isGlobalAdmin, isUnitAdmin, isTokenExpired } from './utils/auth';
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
@@ -380,6 +388,11 @@ function App() {
       return;
     }
 
+    if (page === 'alertas' && !(isGlobalAdmin() || isUnitAdmin())) {
+      setActivePage('inicio');
+      return;
+    }
+
     if (page === 'solicitar_licencia' && !isDocente()) {
       setActivePage('inicio');
       return;
@@ -554,6 +567,7 @@ function App() {
       gestion: 'Gestión | ATLAS',
       vencimientos: 'Vencimientos | ATLAS',
       historial: 'Historial | ATLAS',
+      alertas: 'Alertas de Corrección | ATLAS',
       perfil: 'Mi Perfil | ATLAS',
       solicitar_licencia: 'Solicitar Licencia | ATLAS',
     };
@@ -794,6 +808,18 @@ function App() {
               onNavigate={handleNavigate}
               initialResponsable={historialInitialResponsable}
               initialTab={historialInitialTab}
+            />
+          );
+
+        case 'alertas':
+          if (!(isGlobalAdmin() || isUnitAdmin())) {
+            return <Inicio onLogout={handleLogout} onNavigate={handleNavigate} />;
+          }
+          return (
+            <AlertasCorreccion
+              onLogout={handleLogout}
+              onNavigate={handleNavigate}
+              onBack={() => handleNavigate('gestion')}
             />
           );
 

@@ -15,7 +15,7 @@ import {
   FiTrash2,
   FiUploadCloud,
 } from 'react-icons/fi';
-import Sidebar from '../../../components/Sidebar';
+import Sidebar, { type SidebarItem } from '../../../components/Sidebar';
 import Topbar from '../../../components/Topbar';
 import { getCurrentUserFromToken } from '../../../utils/auth';
 import { formatFileSize } from '../../../utils/importUsuarios';
@@ -36,14 +36,7 @@ import './SolicitarLicencia.css';
 
 registerLocale('es', es);
 
-type SolicitarLicenciaTargetPage =
-  | 'inicio'
-  | 'listado'
-  | 'tramites'
-  | 'gestion'
-  | 'historial'
-  | 'perfil'
-  | 'solicitar_licencia';
+type SolicitarLicenciaTargetPage = SidebarItem;
 
 interface SolicitarLicenciaProps {
   onLogout?: () => void;

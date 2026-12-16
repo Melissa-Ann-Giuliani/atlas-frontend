@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useMemo, useRef, useId } from 'react';
-import { FiChevronRight, FiX, FiCheck, FiShield, FiMonitor } from 'react-icons/fi';
+import { FiChevronRight, FiX, FiCheck, FiShield, FiMonitor, FiAlertTriangle } from 'react-icons/fi';
 import { FaUserEdit } from 'react-icons/fa';
 import Sidebar from '../../components/Sidebar';
 import Topbar from '../../components/Topbar';
 import SaldoLicenciaCard from '../../components/SaldoLicenciaCard';
+import NotificarErrorModal from '../../components/NotificarErrorModal';
 import { normalizeSaldoLicencia, type SaldoLicenciaDTO } from '../../utils/saldoLicencias';
 import {
   getCurrentUserFromToken,
@@ -33,6 +34,7 @@ type PerfilTargetPage =
   | 'gestion'
   | 'vencimientos'
   | 'historial'
+  | 'alertas'
   | 'perfil'
   | 'solicitar_licencia'
   | 'docente_detalle';
@@ -384,6 +386,7 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
 
   const [viewMode, setViewMode] = useState<ProfileViewMode>('administrador');
   const [activeModal, setActiveModal] = useState<ActiveModal>(null);
+  const [isReportErrorOpen, setIsReportErrorOpen] = useState<boolean>(false);
   const [isLoadingProfile, setIsLoadingProfile] = useState<boolean>(true);
   const [isLoadingActivities, setIsLoadingActivities] = useState<boolean>(true);
 
@@ -1378,6 +1381,17 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
                       <span>Editar Perfil</span>
                     </button>
                   )}
+
+                  {userIsDocente && profile.id !== null && (
+                    <button
+                      type="button"
+                      className="perfil-edit-btn"
+                      onClick={() => setIsReportErrorOpen(true)}
+                    >
+                      <FiAlertTriangle size={16} aria-hidden="true" />
+                      <span>Notificar error</span>
+                    </button>
+                  )}
                 </div>
               </section>
 
@@ -1580,6 +1594,18 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
                             <FiChevronRight className="perfil-action-chevron" aria-hidden="true" />
                           </button>
                         </li>
+                        {profile.id !== null && (
+                          <li>
+                            <button
+                              type="button"
+                              className="perfil-action-row"
+                              onClick={() => setIsReportErrorOpen(true)}
+                            >
+                              <span>Notificar error en mis datos</span>
+                              <FiChevronRight className="perfil-action-chevron" aria-hidden="true" />
+                            </button>
+                          </li>
+                        )}
                       </ul>
                     </section>
                   )}
@@ -1592,6 +1618,18 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
                       </div>
 
                       <ul className="perfil-action-list">
+                        {(userIsGlobalAdmin || userIsUnitAdmin) && (
+                          <li>
+                            <button
+                              type="button"
+                              className="perfil-action-row"
+                              onClick={() => onNavigate?.('alertas')}
+                            >
+                              <span>Bandeja de alertas de corrección</span>
+                              <FiChevronRight className="perfil-action-chevron" aria-hidden="true" />
+                            </button>
+                          </li>
+                        )}
                         <li>
                           <button
                             type="button"
@@ -1937,6 +1975,17 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
           </div>
         </div>
       </NativeModalDialog>
+
+      {userIsDocente && profile.id !== null && (
+        <NotificarErrorModal
+          open={isReportErrorOpen}
+          onClose={() => setIsReportErrorOpen(false)}
+          docenteId={profile.id}
+          docenteNombre={fullNameComma}
+          theme="docente"
+          onLogout={onLogout}
+        />
+      )}
     </div>
   );
 }

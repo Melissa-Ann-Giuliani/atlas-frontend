@@ -12,6 +12,7 @@ import {
 import Sidebar, { type SidebarItem } from '../../../components/Sidebar';
 import Topbar from '../../../components/Topbar';
 import LicenciaComprobanteModal from '../../../components/LicenciaComprobanteModal';
+import NotificarErrorModal from '../../../components/NotificarErrorModal';
 import RevisarLicenciaModal from '../../Tramites/Licencias/RevisarLicenciaModal';
 import { getCurrentUserFromToken } from '../../../utils/auth';
 import {
@@ -148,7 +149,7 @@ export default function InicioDocente({ onLogout, onNavigate }: InicioDocentePro
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState<number>(0);
-  const [showAvisoInfo, setShowAvisoInfo] = useState<boolean>(false);
+  const [isReportErrorOpen, setIsReportErrorOpen] = useState<boolean>(false);
   const [selectedLicenciaId, setSelectedLicenciaId] = useState<number | null>(null);
   const [printingDetalle, setPrintingDetalle] = useState<LicenciaDetailDTO | null>(null);
   const [loadingPrintId, setLoadingPrintId] = useState<number | null>(null);
@@ -516,22 +517,18 @@ export default function InicioDocente({ onLogout, onNavigate }: InicioDocentePro
                   </div>
 
                   {/* Bottom action */}
-                  <div className="idoc-footer-actions">
-                    {showAvisoInfo && (
-                      <p className="idoc-aviso-note" role="status">
-                        Para reportar modificaciones en tus datos o cargo, comunicate con Dirección
-                        de Personal.
-                      </p>
-                    )}
-                    <button
-                      type="button"
-                      className="idoc-btn-aviso"
-                      onClick={() => setShowAvisoInfo((prev) => !prev)}
-                    >
-                      <FiAlertTriangle size={16} aria-hidden="true" />
-                      <span>Aviso de Modificación</span>
-                    </button>
-                  </div>
+                  {tokenUser.id !== null && (
+                    <div className="idoc-footer-actions">
+                      <button
+                        type="button"
+                        className="idoc-btn-aviso"
+                        onClick={() => setIsReportErrorOpen(true)}
+                      >
+                        <FiAlertTriangle size={16} aria-hidden="true" />
+                        <span>Notificar error en mis datos</span>
+                      </button>
+                    </div>
+                  )}
                 </>
               )}
             </div>
@@ -552,6 +549,21 @@ export default function InicioDocente({ onLogout, onNavigate }: InicioDocentePro
         <LicenciaComprobanteModal
           detalle={printingDetalle}
           onClose={() => setPrintingDetalle(null)}
+        />
+      )}
+
+      {tokenUser.id !== null && (
+        <NotificarErrorModal
+          open={isReportErrorOpen}
+          onClose={() => setIsReportErrorOpen(false)}
+          docenteId={tokenUser.id}
+          docenteNombre={
+            detalle?.datosPersonales?.apellido && detalle?.datosPersonales?.nombre
+              ? `${detalle.datosPersonales.apellido}, ${detalle.datosPersonales.nombre}`
+              : undefined
+          }
+          theme="docente"
+          onLogout={onLogout}
         />
       )}
     </div>
