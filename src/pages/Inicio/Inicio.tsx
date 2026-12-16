@@ -160,6 +160,7 @@ export default function Inicio({ onLogout, onNavigate, onNavigateToListado }: { 
   const [tiposUnidadOptions, setTiposUnidadOptions] = useState<{ id: string; label: string }[]>([]);
   const [vencimientosResumen, setVencimientosResumen] = useState<DesignacionVencimientosResumen | null>(null);
   const [licenciasCount, setLicenciasCount] = useState<number>(0);
+  const [alertasCount, setAlertasCount] = useState<number>(0);
   const [showNotificationToast, setShowNotificationToast] = useState<boolean>(false);
   const [isToastPaused, setIsToastPaused] = useState<boolean>(false);
   // Remaining milliseconds for modal auto-dismiss (10s animation + 3s delay = 13s)
@@ -224,8 +225,40 @@ export default function Inicio({ onLogout, onNavigate, onNavigateToListado }: { 
       }
     };
 
+    const fetchAlertasPendientes = async () => {
+      if (!canManageLicencias) {
+        setAlertasCount(0);
+        return;
+      }
+
+      try {
+        const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8081';
+        const token = localStorage.getItem('token');
+        const headers: Record<string, string> = {};
+        if (token) {
+          headers['Authorization'] = `Bearer ${token}`;
+        }
+
+        const res = await fetch(`${apiUrl}/api/alertas-correccion?estado=PENDIENTE&page=0&size=1`, { headers });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && typeof data.totalElements === 'number') {
+            setAlertasCount(data.totalElements);
+            if (data.totalElements > 0) {
+              setShowNotificationToast(true);
+              setToastTimeLeft(13000);
+              setIsToastClosing(false);
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('No se pudieron cargar las alertas de corrección pendientes para el dashboard:', err);
+      }
+    };
+
     fetchResumenVencimientos();
     fetchLicenciasPendientes();
+    fetchAlertasPendientes();
   }, [canManageLicencias]);
 
   const handleCloseToast = () => {
@@ -1107,7 +1140,7 @@ export default function Inicio({ onLogout, onNavigate, onNavigateToListado }: { 
               </div>
             )}
             {/* Toast / Notification Floating Modal with Progress Bar */}
-            {showNotificationToast && (vencimientosResumen || licenciasCount > 0) && (
+            {showNotificationToast && (vencimientosResumen || licenciasCount > 0 || alertasCount > 0) && (
               <div
                 className={`dashboard-alert-modal-container ${isToastClosing ? 'closing' : ''}`}
                 onMouseEnter={() => setIsToastPaused(true)}
@@ -1156,6 +1189,22 @@ export default function Inicio({ onLogout, onNavigate, onNavigateToListado }: { 
                           type="button"
                           className="dashboard-alert-modal-link-btn"
                           onClick={() => onNavigate && onNavigate('tramites', { tab: 'licencias' })}
+                        >
+                          Ver más detalles
+                        </button>
+                      </div>
+                    )}
+
+                    {canManageLicencias && (
+                      <div className="dashboard-alert-modal-row">
+                        <span className="dashboard-alert-modal-text">
+                          <strong className="dashboard-alert-modal-keyword">ALERTAS:</strong> Tiene{' '}
+                          {alertasCount} alerta{alertasCount === 1 ? '' : 's'} de corrección pendiente{alertasCount === 1 ? '' : 's'}
+                        </span>
+                        <button
+                          type="button"
+                          className="dashboard-alert-modal-link-btn"
+                          onClick={() => onNavigate && onNavigate('alertas')}
                         >
                           Ver más detalles
                         </button>

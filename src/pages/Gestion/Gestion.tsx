@@ -1,10 +1,9 @@
-import React, { useState } from 'react';
+import React from 'react';
 import './Gestion.css';
 import Sidebar from '../../components/Sidebar';
 import Topbar from '../../components/Topbar';
-import ImportarUsuariosModal from '../../components/ImportarUsuariosModal';
 import { FiChevronRight } from 'react-icons/fi';
-import { canImportUsers, isGlobalAdmin } from '../../utils/auth';
+import { isGlobalAdmin, isUnitAdmin } from '../../utils/auth';
 
 interface GestionProps {
   onLogout?: () => void;
@@ -27,8 +26,7 @@ interface GestionCardData {
 
 export default function Gestion({ onLogout, onNavigate }: GestionProps) {
   const userIsAdminGlobal = isGlobalAdmin();
-  const userCanImport = canImportUsers();
-  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const canViewAlertas = userIsAdminGlobal || isUnitAdmin();
 
   const cards: GestionCardData[] = [
     {
@@ -71,20 +69,11 @@ export default function Gestion({ onLogout, onNavigate }: GestionProps) {
         { id: 'alta_usuario', label: 'Alta de Usuario', type: 'green', targetPage: 'nuevo_usuario' },
         { id: 'modificacion_usuario', label: 'Modificación de Usuario', type: 'blue', targetPage: 'modificar_usuario' },
         { id: 'baja_usuario', label: 'Baja de Usuario', type: 'red', targetPage: 'baja_usuario' },
-        ...(userCanImport
-          ? [{ id: 'importar_usuarios', label: 'Importar Usuarios', type: 'green' as const }]
-          : []),
       ],
     },
   ];
 
   const handleOptionClick = (option: OptionItem, cardTitle: string) => {
-    if (option.id === 'importar_usuarios') {
-      if (userCanImport) {
-        setIsImportModalOpen(true);
-      }
-      return;
-    }
     if (option.targetPage && onNavigate) {
       onNavigate(option.targetPage);
     } else if (option.id === 'alta_catedra' && onNavigate) {
@@ -122,6 +111,12 @@ export default function Gestion({ onLogout, onNavigate }: GestionProps) {
   const handleVencimientosClick = () => {
     if (onNavigate) {
       onNavigate('vencimientos');
+    }
+  };
+
+  const handleAlertasClick = () => {
+    if (onNavigate) {
+      onNavigate('alertas');
     }
   };
 
@@ -229,6 +224,35 @@ export default function Gestion({ onLogout, onNavigate }: GestionProps) {
                       </button>
                     </div>
                   </div>
+
+                  {/* Alertas card */}
+                  {canViewAlertas && (
+                    <div
+                      className="gestion-card gestion-card-alertas"
+                      onClick={handleAlertasClick}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      <div className="gestion-card-header header-alertas">
+                        <h2>Alertas</h2>
+                      </div>
+                      <div className="gestion-card-body vencimientos-body">
+                        <p className="vencimientos-desc">
+                          Reportes de errores en datos docentes
+                        </p>
+                        <button
+                          type="button"
+                          className="vencimientos-link alertas-link"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleAlertasClick();
+                          }}
+                        >
+                          <span>Ver alertas</span>
+                          <FiChevronRight className="vencimientos-arrow" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -236,14 +260,6 @@ export default function Gestion({ onLogout, onNavigate }: GestionProps) {
           </div>
         </main>
       </div>
-
-      {userCanImport && (
-        <ImportarUsuariosModal
-          isOpen={isImportModalOpen}
-          onClose={() => setIsImportModalOpen(false)}
-          onUnauthorized={onLogout}
-        />
-      )}
     </div>
   );
 }
