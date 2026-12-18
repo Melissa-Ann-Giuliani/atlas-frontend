@@ -9,6 +9,7 @@ export const MUST_CHANGE_PASSWORD_EVENT = 'atlas:must-change-password';
 export const USER_PROFILE_CACHE_KEY = 'atlas_user_profile_summary';
 export const USER_ROLE_STORAGE_KEY = 'atlas_user_role';
 export const MUST_CHANGE_PASSWORD_STORAGE_KEY = 'atlas_debe_cambiar_contrasenia';
+export const LOGIN_NOTICE_STORAGE_KEY = 'atlas_login_notice';
 
 const SESSION_STORAGE_KEYS = [
   'atlas_selected_docente',
@@ -88,6 +89,27 @@ export const getMustChangePassword = (): boolean => {
     return localStorage.getItem(MUST_CHANGE_PASSWORD_STORAGE_KEY) === 'true';
   } catch {
     return false;
+  }
+};
+
+export const setLoginNotice = (message: string): void => {
+  try {
+    sessionStorage.setItem(LOGIN_NOTICE_STORAGE_KEY, message);
+  } catch {
+    // ignore storage errors
+  }
+};
+
+export const consumeLoginNotice = (): string | null => {
+  try {
+    const message = sessionStorage.getItem(LOGIN_NOTICE_STORAGE_KEY);
+    if (message) {
+      sessionStorage.removeItem(LOGIN_NOTICE_STORAGE_KEY);
+      return message;
+    }
+    return null;
+  } catch {
+    return null;
   }
 };
 

@@ -1,6 +1,12 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { FiAlertTriangle, FiCheck, FiEye, FiEyeOff, FiX } from 'react-icons/fi';
-import { isDocente, isTokenExpired, setMustChangePassword } from '../utils/auth';
+import {
+  clearSession,
+  isDocente,
+  isTokenExpired,
+  setLoginNotice,
+  setMustChangePassword,
+} from '../utils/auth';
 import './ChangePasswordModal.css';
 
 interface ChangePasswordModalProps {
@@ -10,6 +16,9 @@ interface ChangePasswordModalProps {
   onLogout?: () => void;
   onSuccess?: () => void;
 }
+
+const PASSWORD_CHANGED_LOGIN_NOTICE =
+  'Tu contraseña se actualizó con éxito. Por seguridad, iniciá sesión nuevamente con tu nueva contraseña.';
 
 export default function ChangePasswordModal({
   open,
@@ -35,7 +44,6 @@ export default function ChangePasswordModal({
     null
   );
   const [isSaving, setIsSaving] = useState(false);
-  const [isCompleted, setIsCompleted] = useState(false);
 
   const docenteTheme = isDocente();
 
@@ -51,7 +59,6 @@ export default function ChangePasswordModal({
       setShowNew(false);
       setShowConfirm(false);
       setFeedback(null);
-      setIsCompleted(false);
       dialog.showModal();
     } else if (!open && dialog.open) {
       dialog.close();
@@ -59,22 +66,18 @@ export default function ChangePasswordModal({
   }, [open]);
 
   const handleClose = () => {
-    if (mandatory && !isCompleted) {
+    if (mandatory) {
       return;
     }
     const dialog = dialogRef.current;
     if (dialog) {
       dialog.returnValue = '';
     }
-    if (isCompleted) {
-      onSuccess?.();
-    } else {
-      onClose?.();
-    }
+    onClose?.();
   };
 
   const handleCancel = (e: React.SyntheticEvent<HTMLDialogElement>) => {
-    if (mandatory && !isCompleted) {
+    if (mandatory) {
       e.preventDefault();
     }
   };
@@ -126,18 +129,15 @@ export default function ChangePasswordModal({
       });
 
       if (res.ok) {
-        const okData = await res.json().catch(() => null);
         setMustChangePassword(false);
         setCurrentPassword('');
         setNewPassword('');
         setConfirmPassword('');
-        setFeedback({
-          type: 'success',
-          message: okData?.message || 'Contraseña actualizada con éxito.',
-        });
-        if (mandatory) {
-          setIsCompleted(true);
-        }
+        setLoginNotice(PASSWORD_CHANGED_LOGIN_NOTICE);
+        clearSession();
+        dialogRef.current?.close();
+        onSuccess?.();
+        onLogout?.();
         return;
       }
 
@@ -171,7 +171,7 @@ export default function ChangePasswordModal({
       aria-labelledby={titleId}
       onClose={handleClose}
       onCancel={handleCancel}
-      {...({ closedby: mandatory && !isCompleted ? 'none' : 'closerequest' } as Record<
+      {...({ closedby: mandatory ? 'none' : 'closerequest' } as Record<
         string,
         string
       >)}
@@ -193,7 +193,7 @@ export default function ChangePasswordModal({
       </div>
 
       <div className="change-pwd-dialog-body">
-        {mandatory && !isCompleted && (
+        {mandatory && (
           <div className="change-pwd-notice" role="status">
             <FiAlertTriangle size={18} className="change-pwd-notice-icon" aria-hidden="true" />
             <span>
@@ -203,29 +203,7 @@ export default function ChangePasswordModal({
           </div>
         )}
 
-        {isCompleted ? (
-          <div className="change-pwd-form">
-            {feedback && (
-              <div role="status" className="change-pwd-feedback change-pwd-feedback--success">
-                <FiCheck aria-hidden="true" />
-                <span>{feedback.message}</span>
-              </div>
-            )}
-            <div className="change-pwd-actions">
-              <button
-                type="button"
-                className="change-pwd-btn-primary"
-                onClick={() => {
-                  dialogRef.current?.close();
-                  onSuccess?.();
-                }}
-              >
-                Continuar
-              </button>
-            </div>
-          </div>
-        ) : (
-          <form className="change-pwd-form" onSubmit={handleSubmit} noValidate>
+        <form className="change-pwd-form" onSubmit={handleSubmit} noValidate>
             {feedback && (
               <div
                 role={feedback.type === 'error' ? 'alert' : 'status'}
@@ -336,7 +314,6 @@ export default function ChangePasswordModal({
               </button>
             </div>
           </form>
-        )}
       </div>
     </dialog>
   );

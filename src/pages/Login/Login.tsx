@@ -1,7 +1,12 @@
 import { useState } from 'react';
 import { FiEye, FiEyeOff } from 'react-icons/fi';
 import certFfhaLogo from '../../assets/membrete/cert-ffha.png';
-import { saveUserRoleFromLogin, setCachedUserProfileSummary, setMustChangePassword } from '../../utils/auth';
+import {
+  consumeLoginNotice,
+  saveUserRoleFromLogin,
+  setCachedUserProfileSummary,
+  setMustChangePassword,
+} from '../../utils/auth';
 import './Login.css';
 
 export default function Login({ onLogin }: { onLogin: () => void }) {
@@ -12,6 +17,7 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [loginNotice, setLoginNotice] = useState(() => consumeLoginNotice() || '');
 
   // Forgot password states
   const [resetUsername, setResetUsername] = useState('');
@@ -20,6 +26,7 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
 
   const handleLoginSubmit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (loginNotice) setLoginNotice('');
 
     try {
       const response = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/login`, {
@@ -76,11 +83,20 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => null);
-        setResetMessage({ type: 'error', text: errorData?.message || 'No se pudo procesar la solicitud. Verifique sus datos.' });
+        setResetMessage({
+          type: 'error',
+          text: errorData?.message || 'No se pudo procesar la solicitud. Intente nuevamente más tarde.',
+        });
         return;
       }
 
-      setResetMessage({ type: 'success', text: 'Se ha generado y enviado una contraseña provisoria a su correo.' });
+      const data = await response.json().catch(() => null);
+      setResetMessage({
+        type: 'success',
+        text:
+          data?.message ||
+          'Si los datos coinciden con una cuenta activa, se ha enviado una contraseña temporal al correo registrado.',
+      });
       setResetUsername('');
       setResetEmail('');
     } catch (err) {
@@ -101,6 +117,12 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
 
         {view === 'login' ? (
           <>
+            {loginNotice && (
+              <div className="alert-success" role="status">
+                {loginNotice}
+              </div>
+            )}
+
             {errorMessage && (
               <div className="alert-error">
                 {errorMessage}
@@ -163,6 +185,7 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
                   e.preventDefault();
                   setView('forgot-password');
                   setErrorMessage('');
+                  setLoginNotice('');
                 }}
               >
                 Presione aquí para renovarla
