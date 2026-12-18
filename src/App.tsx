@@ -132,7 +132,18 @@ const getPageFromPath = (path: string): Page => {
 };
 
 import IdleTimeoutModal from './components/IdleTimeoutModal.tsx';
-import { ATLAS_NAVIGATE_EVENT, AUTH_EXPIRED_EVENT, clearSession, isDocente, isGlobalAdmin, isUnitAdmin, isTokenExpired } from './utils/auth';
+import ChangePasswordModal from './components/ChangePasswordModal.tsx';
+import {
+  ATLAS_NAVIGATE_EVENT,
+  AUTH_EXPIRED_EVENT,
+  MUST_CHANGE_PASSWORD_EVENT,
+  clearSession,
+  getMustChangePassword,
+  isDocente,
+  isGlobalAdmin,
+  isUnitAdmin,
+  isTokenExpired,
+} from './utils/auth';
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
@@ -146,6 +157,10 @@ function App() {
     }
     return true;
   });
+
+  const [mustChangePassword, setMustChangePasswordState] = useState<boolean>(() =>
+    getMustChangePassword()
+  );
 
   const [activePage, setActivePage] = useState<Page>(() => {
     if (!isAuthenticated) return 'inicio';
@@ -312,6 +327,7 @@ function App() {
   }, []);
 
   const handleLogin = () => {
+    setMustChangePasswordState(getMustChangePassword());
     setActivePage('inicio');
     setIsAuthenticated(true);
   };
@@ -334,6 +350,7 @@ function App() {
     setAltaCargoReturnPage(null);
     setRedesignacionData(null);
     setActivePage('inicio');
+    setMustChangePasswordState(false);
     setIsAuthenticated(false);
     if (window.location.pathname !== '/') {
       window.history.replaceState(null, '', '/');
@@ -347,6 +364,17 @@ function App() {
     window.addEventListener(AUTH_EXPIRED_EVENT, handleUnauthorized);
     return () => window.removeEventListener(AUTH_EXPIRED_EVENT, handleUnauthorized);
   }, [handleLogout]);
+
+  useEffect(() => {
+    const handleMustChangePassword = (event: Event) => {
+      const customEvent = event as CustomEvent<{ mustChange?: boolean }>;
+      if (customEvent.detail?.mustChange === true) {
+        setMustChangePasswordState(true);
+      }
+    };
+    window.addEventListener(MUST_CHANGE_PASSWORD_EVENT, handleMustChangePassword);
+    return () => window.removeEventListener(MUST_CHANGE_PASSWORD_EVENT, handleMustChangePassword);
+  }, []);
 
   const handleBackCargo = () => {
     if (cargoHistory.length > 0) {
@@ -842,6 +870,12 @@ function App() {
       <>
         {renderContent()}
         <IdleTimeoutModal onLogout={handleLogout} warningSeconds={60} />
+        <ChangePasswordModal
+          open={mustChangePassword}
+          mandatory
+          onLogout={handleLogout}
+          onSuccess={() => setMustChangePasswordState(false)}
+        />
       </>
     );
   }

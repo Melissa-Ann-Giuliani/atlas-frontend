@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { FiAlertTriangle } from 'react-icons/fi';
-import { getTokenExpirationMs, isTokenExpired } from '../utils/auth';
+import { getTokenExpirationMs, isTokenExpired, setMustChangePassword } from '../utils/auth';
 import './IdleTimeoutModal.css';
 
 interface IdleTimeoutModalProps {
@@ -168,6 +168,9 @@ const IdleTimeoutModal: React.FC<IdleTimeoutModalProps> = ({
         const data = await response.json();
         if (data?.token && !isTokenExpired(data.token)) {
           localStorage.setItem('token', data.token);
+          if (typeof data.debeCambiarContrasenia === 'boolean') {
+            setMustChangePassword(data.debeCambiarContrasenia);
+          }
           evaluateExpiration();
         } else {
           triggerLogout();

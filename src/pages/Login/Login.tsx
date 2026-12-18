@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { FiEye, FiEyeOff } from 'react-icons/fi';
 import certFfhaLogo from '../../assets/membrete/cert-ffha.png';
-import { saveUserRoleFromLogin, setCachedUserProfileSummary } from '../../utils/auth';
+import { saveUserRoleFromLogin, setCachedUserProfileSummary, setMustChangePassword } from '../../utils/auth';
 import './Login.css';
 
 export default function Login({ onLogin }: { onLogin: () => void }) {
@@ -40,6 +40,7 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
       if (data.token) {
         localStorage.setItem('token', data.token);
       }
+      setMustChangePassword(Boolean(data.debeCambiarContrasenia));
       saveUserRoleFromLogin(data.rol ?? data.role ?? data.roles ?? data.authorities);
       if (data.nombre || data.apellido || data.username) {
         setCachedUserProfileSummary({

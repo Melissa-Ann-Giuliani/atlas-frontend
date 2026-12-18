@@ -5,8 +5,10 @@
 export const AUTH_EXPIRED_EVENT = 'atlas:auth-expired';
 export const ATLAS_NAVIGATE_EVENT = 'atlas:navigate';
 export const PROFILE_UPDATED_EVENT = 'atlas:profile-updated';
+export const MUST_CHANGE_PASSWORD_EVENT = 'atlas:must-change-password';
 export const USER_PROFILE_CACHE_KEY = 'atlas_user_profile_summary';
 export const USER_ROLE_STORAGE_KEY = 'atlas_user_role';
+export const MUST_CHANGE_PASSWORD_STORAGE_KEY = 'atlas_debe_cambiar_contrasenia';
 
 const SESSION_STORAGE_KEYS = [
   'atlas_selected_docente',
@@ -62,7 +64,31 @@ export const isTokenExpired = (rawToken?: string | null): boolean => {
 export const clearSession = (): void => {
   localStorage.removeItem('token');
   localStorage.removeItem(USER_ROLE_STORAGE_KEY);
+  localStorage.removeItem(MUST_CHANGE_PASSWORD_STORAGE_KEY);
   SESSION_STORAGE_KEYS.forEach((key) => sessionStorage.removeItem(key));
+};
+
+export const setMustChangePassword = (mustChange: boolean): void => {
+  try {
+    if (mustChange) {
+      localStorage.setItem(MUST_CHANGE_PASSWORD_STORAGE_KEY, 'true');
+    } else {
+      localStorage.removeItem(MUST_CHANGE_PASSWORD_STORAGE_KEY);
+    }
+    window.dispatchEvent(
+      new CustomEvent(MUST_CHANGE_PASSWORD_EVENT, { detail: { mustChange } })
+    );
+  } catch {
+    // ignore storage errors
+  }
+};
+
+export const getMustChangePassword = (): boolean => {
+  try {
+    return localStorage.getItem(MUST_CHANGE_PASSWORD_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
 };
 
 export const saveUserRoleFromLogin = (role?: unknown): void => {
@@ -100,7 +126,9 @@ export const installAuthFetchInterceptor = (): void => {
             : input.url;
 
       const isPublicAuthEndpoint =
-        url.includes('/api/auth/login') || url.includes('/api/auth/reset-password');
+        url.includes('/api/auth/login') ||
+        url.includes('/api/auth/reset-password') ||
+        url.includes('/api/auth/change-password');
       const isBackendRequest = url.startsWith(apiUrl) || url.includes('/api/');
 
       if (isBackendRequest && !isPublicAuthEndpoint) {
