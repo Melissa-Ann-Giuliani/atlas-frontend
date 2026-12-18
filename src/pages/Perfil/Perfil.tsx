@@ -5,6 +5,7 @@ import Sidebar from '../../components/Sidebar';
 import Topbar from '../../components/Topbar';
 import SaldoLicenciaCard from '../../components/SaldoLicenciaCard';
 import NotificarErrorModal from '../../components/NotificarErrorModal';
+import ChangePasswordModal from '../../components/ChangePasswordModal';
 import { normalizeSaldoLicencia, type SaldoLicenciaDTO } from '../../utils/saldoLicencias';
 import {
   getCurrentUserFromToken,
@@ -422,13 +423,6 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
   const [editFeedback, setEditFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [isSavingEdit, setIsSavingEdit] = useState(false);
 
-  // Change password form state
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [passwordFeedback, setPasswordFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
-  const [isSavingPassword, setIsSavingPassword] = useState(false);
-
   const adminTabRef = useRef<HTMLButtonElement>(null);
   const docenteTabRef = useRef<HTMLButtonElement>(null);
   const editFormIds = {
@@ -437,10 +431,6 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
     email: useId(),
     telefonos: useId(),
     telefonosHint: useId(),
-    currentPwd: useId(),
-    newPwd: useId(),
-    newPwdHint: useId(),
-    confirmPwd: useId(),
   };
 
   useEffect(() => {
@@ -1061,10 +1051,6 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
   };
 
   const openPasswordModal = () => {
-    setCurrentPassword('');
-    setNewPassword('');
-    setConfirmPassword('');
-    setPasswordFeedback(null);
     setActiveModal('password');
   };
 
@@ -1196,84 +1182,6 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
       });
     } finally {
       setIsSavingEdit(false);
-    }
-  };
-
-  const handleSavePassword = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setPasswordFeedback(null);
-
-    if (!currentPassword || !newPassword || !confirmPassword) {
-      setPasswordFeedback({
-        type: 'error',
-        message: 'Por favor complete todos los campos.',
-      });
-      return;
-    }
-
-    if (newPassword.length < 8) {
-      setPasswordFeedback({
-        type: 'error',
-        message: 'La nueva contraseña debe tener al menos 8 caracteres.',
-      });
-      return;
-    }
-
-    if (newPassword !== confirmPassword) {
-      setPasswordFeedback({
-        type: 'error',
-        message: 'La confirmación no coincide con la nueva contraseña.',
-      });
-      return;
-    }
-
-    setIsSavingPassword(true);
-    try {
-      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8081';
-      const token = localStorage.getItem('token');
-      const headers: HeadersInit = {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      };
-
-      const res = await fetch(`${apiUrl}/api/auth/change-password`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          currentPassword,
-          newPassword,
-        }),
-      });
-
-      if (res.status === 401) {
-        onLogout?.();
-        return;
-      }
-
-      if (res.ok) {
-        setPasswordFeedback({
-          type: 'success',
-          message: 'Contraseña actualizada correctamente.',
-        });
-        setCurrentPassword('');
-        setNewPassword('');
-        setConfirmPassword('');
-      } else {
-        const errData = await res.json().catch(() => null);
-        setPasswordFeedback({
-          type: 'error',
-          message:
-            errData?.message ||
-            'No se pudo actualizar la contraseña. Verifique su contraseña actual o intente más tarde.',
-        });
-      }
-    } catch {
-      setPasswordFeedback({
-        type: 'error',
-        message: 'Error de conexión con el servidor.',
-      });
-    } finally {
-      setIsSavingPassword(false);
     }
   };
 
@@ -1804,82 +1712,11 @@ export default function Perfil({ onLogout, onNavigate }: PerfilProps) {
       )}
 
       {/* Modal: Cambiar contraseña */}
-      <NativeModalDialog
+      <ChangePasswordModal
         open={activeModal === 'password'}
         onClose={() => setActiveModal(null)}
-        title="Cambiar contraseña"
-        closedBy="closerequest"
-      >
-        <form className="perfil-modal-form" onSubmit={handleSavePassword} noValidate>
-          {passwordFeedback && (
-            <div
-              role={passwordFeedback.type === 'error' ? 'alert' : 'status'}
-              className={`perfil-modal-feedback perfil-modal-feedback--${passwordFeedback.type}`}
-            >
-              {passwordFeedback.type === 'success' && <FiCheck aria-hidden="true" />}
-              <span>{passwordFeedback.message}</span>
-            </div>
-          )}
-
-          <div className="perfil-form-field">
-            <label htmlFor={editFormIds.currentPwd}>Contraseña actual *</label>
-            <input
-              id={editFormIds.currentPwd}
-              type="password"
-              autoComplete="current-password"
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-              required
-              autoFocus
-            />
-          </div>
-
-          <div className="perfil-form-field">
-            <label htmlFor={editFormIds.newPwd}>Nueva contraseña *</label>
-            <span id={editFormIds.newPwdHint} className="perfil-field-hint">
-              Debe contener al menos 8 caracteres.
-            </span>
-            <input
-              id={editFormIds.newPwd}
-              type="password"
-              autoComplete="new-password"
-              aria-describedby={editFormIds.newPwdHint}
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              required
-            />
-          </div>
-
-          <div className="perfil-form-field">
-            <label htmlFor={editFormIds.confirmPwd}>Confirmar nueva contraseña *</label>
-            <input
-              id={editFormIds.confirmPwd}
-              type="password"
-              autoComplete="new-password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              required
-            />
-          </div>
-
-          <div className="perfil-modal-actions">
-            <button
-              type="button"
-              className="perfil-btn-secondary"
-              onClick={() => setActiveModal(null)}
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              className="perfil-btn-primary"
-              disabled={isSavingPassword}
-            >
-              {isSavingPassword ? 'Actualizando...' : 'Actualizar contraseña'}
-            </button>
-          </div>
-        </form>
-      </NativeModalDialog>
+        onLogout={onLogout}
+      />
 
       {/* Modal: Verificación en dos pasos */}
       <NativeModalDialog
