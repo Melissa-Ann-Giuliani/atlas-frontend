@@ -12,6 +12,7 @@ import {
 import Sidebar, { type SidebarItem } from '../../../components/Sidebar';
 import Topbar from '../../../components/Topbar';
 import LicenciaComprobanteModal from '../../../components/LicenciaComprobanteModal';
+import RenunciaComprobanteModal from '../../../components/RenunciaComprobanteModal';
 import NotificarErrorModal from '../../../components/NotificarErrorModal';
 import RevisarLicenciaModal from '../../Tramites/Licencias/RevisarLicenciaModal';
 import { getCurrentUserFromToken } from '../../../utils/auth';
@@ -22,6 +23,11 @@ import {
   normalizeEstadoLicencia,
   type LicenciaDetailDTO,
 } from '../../../utils/gestionLicencias';
+import {
+  fetchRenunciaDetalle,
+  formatEstadoRenunciaLabel,
+  type RenunciaDetailDTO,
+} from '../../../utils/gestionRenuncias';
 import './InicioDocente.css';
 
 type InicioDocenteTargetPage = SidebarItem | 'perfil';
@@ -69,6 +75,17 @@ interface DocenteLicenciaItem {
   estado?: string;
 }
 
+interface DocenteRenunciaItem {
+  renunciaId?: number;
+  id?: number;
+  nroResolucion?: string | null;
+  fecha?: string;
+  fechaEfectiva?: string;
+  motivoNombre?: string;
+  motivo?: string;
+  estado?: string;
+}
+
 interface DocenteDetailsResponse {
   legajo?: number;
   datosPersonales?: {
@@ -84,6 +101,8 @@ interface DocenteDetailsResponse {
   designacionesYCargos?: DocenteDesignacionItem[];
   actividadesActuales?: DocenteActividadItem[];
   licenciasActuales?: DocenteLicenciaItem[];
+  renunciasActuales?: DocenteRenunciaItem[];
+  renuncias?: DocenteRenunciaItem[];
 }
 
 const SHORT_MONTHS_ES = [
@@ -153,7 +172,26 @@ export default function InicioDocente({ onLogout, onNavigate }: InicioDocentePro
   const [selectedLicenciaId, setSelectedLicenciaId] = useState<number | null>(null);
   const [printingDetalle, setPrintingDetalle] = useState<LicenciaDetailDTO | null>(null);
   const [loadingPrintId, setLoadingPrintId] = useState<number | null>(null);
+  const [printingRenunciaDetalle, setPrintingRenunciaDetalle] = useState<RenunciaDetailDTO | null>(null);
+  const [loadingRenunciaPrintId, setLoadingRenunciaPrintId] = useState<number | null>(null);
   const [licenciaActionError, setLicenciaActionError] = useState<string | null>(null);
+
+  const handleOpenRenunciaComprobante = async (renunciaId: number) => {
+    setLoadingRenunciaPrintId(renunciaId);
+    setLicenciaActionError(null);
+    try {
+      const detail = await fetchRenunciaDetalle(renunciaId, undefined, onLogout);
+      setPrintingRenunciaDetalle(detail);
+    } catch (err) {
+      setLicenciaActionError(
+        err instanceof Error
+          ? err.message
+          : 'No se pudo cargar la constancia de renuncia.'
+      );
+    } finally {
+      setLoadingRenunciaPrintId(null);
+    }
+  };
 
   const handleOpenComprobante = async (licenciaId: number) => {
     setLoadingPrintId(licenciaId);
@@ -248,6 +286,12 @@ export default function InicioDocente({ onLogout, onNavigate }: InicioDocentePro
     () => (Array.isArray(detalle?.licenciasActuales) ? detalle.licenciasActuales : []),
     [detalle]
   );
+
+  const renuncias = useMemo(() => {
+    if (Array.isArray(detalle?.renunciasActuales)) return detalle.renunciasActuales;
+    if (Array.isArray(detalle?.renuncias)) return detalle.renuncias;
+    return [];
+  }, [detalle]);
 
   const cargoTitulo = useMemo(() => {
     if (!cargoActual) return 'Sin cargo asignado';
@@ -424,8 +468,62 @@ export default function InicioDocente({ onLogout, onNavigate }: InicioDocentePro
                             {licenciaActionError}
                           </p>
                         )}
-                        {licencias.length > 0 ? (
+                        {licencias.length > 0 || renuncias.length > 0 ? (
                           <div className="idoc-tramites-list">
+                            {renuncias.map((ren, idx) => {
+                              const renId = ren.renunciaId ?? ren.id;
+                              const motivoLabel =
+                                ren.motivoNombre || ren.motivo || 'Renuncia docente';
+                              const estadoLabel = formatEstadoRenunciaLabel(ren.estado);
+                              return (
+                                <div
+                                  key={`ren-${renId ?? idx}`}
+                                  className="idoc-tramite-highlight"
+                                >
+                                  <div className="idoc-tramite-highlight-top">
+                                    <span className="idoc-tramite-highlight-title">
+                                      Renuncia — {motivoLabel}
+                                    </span>
+                                    <FiClock
+                                      className="idoc-tramite-icon"
+                                      size={18}
+                                      aria-hidden="true"
+                                    />
+                                  </div>
+                                  <p className="idoc-tramite-highlight-sub">
+                                    {ren.nroResolucion
+                                      ? `N° ${ren.nroResolucion}`
+                                      : 'Constancia de renuncia'}
+                                    {ren.fechaEfectiva
+                                      ? ` · Efectiva: ${formatShortDateEs(ren.fechaEfectiva)}`
+                                      : ''}
+                                  </p>
+                                  <div className="idoc-tramite-bottom-row">
+                                    <span className="idoc-tramite-status">
+                                      <span className="idoc-status-dot" aria-hidden="true" />
+                                      {estadoLabel}
+                                    </span>
+                                    {renId != null && (
+                                      <div className="idoc-tramite-actions">
+                                        <button
+                                          type="button"
+                                          className="idoc-tramite-btn idoc-tramite-btn--print"
+                                          disabled={loadingRenunciaPrintId === renId}
+                                          onClick={() => handleOpenRenunciaComprobante(renId)}
+                                        >
+                                          <FiPrinter size={14} aria-hidden="true" />
+                                          <span>
+                                            {loadingRenunciaPrintId === renId
+                                              ? 'Cargando...'
+                                              : 'Constancia'}
+                                          </span>
+                                        </button>
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })}
                             {licencias.map((lic, idx) => {
                               const motivoLabel =
                                 lic.motivoNombre || lic.motivo || 'Licencia docente';
@@ -549,6 +647,15 @@ export default function InicioDocente({ onLogout, onNavigate }: InicioDocentePro
         <LicenciaComprobanteModal
           detalle={printingDetalle}
           onClose={() => setPrintingDetalle(null)}
+        />
+      )}
+
+      {printingRenunciaDetalle && (
+        <RenunciaComprobanteModal
+          detalle={printingRenunciaDetalle}
+          canManage={false}
+          onClose={() => setPrintingRenunciaDetalle(null)}
+          onLogout={onLogout}
         />
       )}
 

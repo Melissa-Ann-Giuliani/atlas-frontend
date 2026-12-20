@@ -1,0 +1,216 @@
+.cargar-resolucion-dialog {
+  border: none;
+  padding: 0;
+  border-radius: 12px;
+  background: transparent;
+  width: min(540px, calc(100vw - 32px));
+  max-height: 92vh;
+  overflow: visible;
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.28);
+  font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+}
+
+.cargar-resolucion-dialog::backdrop {
+  background-color: rgba(18, 28, 20, 0.6);
+}
+
+.cargar-resolucion-shell {
+  background-color: #faf7f2;
+  border: 1px solid #d5cab6;
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.cargar-resolucion-header {
+  background-color: var(--admin-primary-900, #1A2E1C);
+  color: #ffffff;
+  padding: 16px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.cargar-resolucion-header-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cargar-resolucion-heading {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.cargar-resolucion-sub {
+  margin: 2px 0 0 0;
+  font-size: 12.5px;
+  color: #d6e4d8;
+}
+
+.cargar-resolucion-close {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.cargar-resolucion-close:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.cargar-resolucion-form {
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cargar-resolucion-summary {
+  background-color: #ebf0e3;
+  border: 1px solid #c3d1b7;
+  border-radius: 8px;
+  padding: 12px 14px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px 14px;
+  font-size: 13px;
+  color: #1f2b20;
+}
+
+.cargar-resolucion-summary-label {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #4f6351;
+  margin-bottom: 2px;
+}
+
+.cargar-resolucion-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 11px 14px;
+  border-radius: 8px;
+  background-color: #fef2f2;
+  border: 1px solid #f5b5b5;
+  color: #991b1b;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+.cargar-resolucion-error svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.cargar-resolucion-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cargar-resolucion-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cargar-resolucion-label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #1f2d21;
+}
+
+.cargar-resolucion-req {
+  color: #b91c1c;
+}
+
+.cargar-resolucion-counter {
+  font-size: 12px;
+  color: #647066;
+}
+
+.cargar-resolucion-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid #c5bca9;
+  border-radius: 6px;
+  background-color: #ffffff;
+  color: #1a241b;
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.cargar-resolucion-input:focus {
+  outline: 2px solid #2e5938;
+  outline-offset: 1px;
+  border-color: #2e5938;
+}
+
+.cargar-resolucion-hint {
+  font-size: 12px;
+  color: #546156;
+  line-height: 1.4;
+}
+
+.cargar-resolucion-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #e2d9c8;
+}
+
+.cargar-resolucion-btn-cancel {
+  padding: 9px 16px;
+  border: 1px solid #bfb5a1;
+  border-radius: 6px;
+  background-color: #ffffff;
+  color: #262623;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cargar-resolucion-btn-cancel:hover:not(:disabled) {
+  background-color: #f0ebe0;
+}
+
+.cargar-resolucion-btn-submit {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border: none;
+  border-radius: 6px;
+  background-color: #1f3b2c;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cargar-resolucion-btn-submit:hover:not(:disabled) {
+  background-color: #162b20;
+}
+
+.cargar-resolucion-btn-submit:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
