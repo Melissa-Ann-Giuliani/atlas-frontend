@@ -1,16 +1,17 @@
 .nr-container {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding-bottom: 16px;
+  padding-bottom: 18px;
 }
 
 .nr-top-nav {
   display: flex;
   align-items: center;
+  justify-content: space-between;
 }
 
 .nr-back-btn {
@@ -19,9 +20,9 @@
   gap: 6px;
   background: none;
   border: none;
-  color: #1f3b2c;
+  color: var(--admin-primary-900, #1a2e1c);
   font-family: inherit;
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 600;
   cursor: pointer;
   padding: 4px 2px;
@@ -31,32 +32,35 @@
   text-decoration: underline;
 }
 
+/* Main Cream Card — unified with Atlas Datos de Renuncia aesthetic */
 .nr-card {
-  background-color: #faf7f2;
-  border: 1px solid #d5cab6;
-  border-radius: 10px;
-  padding: 24px 28px;
-  box-shadow: 0 2px 10px rgba(26, 46, 28, 0.06);
+  background-color: var(--users-secondary-50, #f6f3ee);
+  border: 2px solid var(--users-secondary-300, #c8b593);
+  border-radius: 8px;
+  padding: 26px 32px 30px 32px;
+  box-shadow: 0 2px 10px rgba(26, 46, 28, 0.05);
 }
 
 .nr-header {
-  margin-bottom: 20px;
-  border-bottom: 1px solid #e3dac9;
-  padding-bottom: 14px;
+  margin-bottom: 22px;
 }
 
 .nr-title {
   margin: 0;
+  display: inline-block;
   font-family: 'DM Serif Display', Georgia, serif;
-  font-size: 26px;
+  font-size: 32px;
   font-weight: 400;
-  color: #1a2e1c;
+  line-height: 1.15;
+  color: var(--admin-primary-900, #1a2e1c);
+  border-bottom: 2.5px solid var(--admin-primary-900, #1a2e1c);
+  padding-bottom: 3px;
 }
 
 .nr-subtitle {
-  margin: 6px 0 0 0;
+  margin: 10px 0 0 0;
   font-size: 14px;
-  color: #4f5d51;
+  color: #546156;
 }
 
 .nr-alert {
@@ -67,7 +71,7 @@
   border-radius: 8px;
   font-size: 13.5px;
   line-height: 1.4;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
 
 .nr-alert svg {
@@ -90,29 +94,53 @@
 .nr-form {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 24px;
 }
 
+/* Top sections row: 1. Docente & 2. Designación side by side when selected */
+.nr-top-sections {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.nr-top-sections--split {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+}
+
+@media (max-width: 960px) {
+  .nr-top-sections--split {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Flat sections separated by clean warm dividers on the cream card */
 .nr-section {
-  border: 1px solid #dfd6c5;
-  border-radius: 8px;
-  padding: 20px 22px;
-  background-color: #ffffff;
+  border: none;
+  border-top: 1px solid var(--users-secondary-200, #d7cab2);
+  padding: 20px 0 0 0;
+  background-color: transparent;
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
+  min-width: 0;
+}
+
+.nr-section--top {
+  border-top: none;
+  padding-top: 4px;
 }
 
 .nr-section-title {
   margin: 0;
-  padding-bottom: 10px;
-  border-bottom: 1px solid #e8e0d0;
   font-family: 'DM Serif Display', Georgia, serif;
-  font-size: 20px;
+  font-size: 21px;
   font-weight: 400;
   line-height: 1.25;
-  color: #1a2e1c;
+  color: var(--admin-primary-900, #1a2e1c);
 }
 
 .nr-label-row {
@@ -124,12 +152,12 @@
 
 .nr-label {
   font-size: 13.5px;
-  font-weight: 600;
-  color: #1f2d21;
+  font-weight: 700;
+  color: var(--admin-primary-900, #1a2e1c);
 }
 
 .nr-req {
-  color: #b91c1c;
+  color: var(--btn-delete, #890505);
 }
 
 .nr-counter {
@@ -143,37 +171,119 @@
   gap: 6px;
 }
 
-.nr-grid-2 {
+.nr-grid-3 {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px 20px;
 }
 
+.nr-bottom-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: stretch;
+}
+
+.nr-bottom-fields .nr-label-row {
+  min-height: 28px;
+}
+
+.nr-bottom-fields .nr-textarea,
+.nr-bottom-fields .nr-files-box {
+  flex: 1;
+  min-height: 120px;
+}
+
+@media (max-width: 900px) {
+  .nr-bottom-fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Text inputs & Textarea — clean white rounded style */
 .nr-input,
 .nr-textarea {
   width: 100%;
   box-sizing: border-box;
-  padding: 10px 12px;
-  border: 1px solid #c5bca9;
-  border-radius: 6px;
+  padding: 9px 12px;
+  border: 1px solid #969994;
+  border-radius: 8px;
   background-color: #ffffff;
-  color: #1a241b;
+  color: var(--admin-primary-900, #1a2e1c);
   font-family: inherit;
   font-size: 14px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.nr-input {
+  height: 40px;
+}
+
+.nr-input::placeholder,
+.nr-textarea::placeholder {
+  color: #8c8f8a;
 }
 
 .nr-input:focus,
 .nr-textarea:focus {
-  outline: 2px solid #2e5938;
-  outline-offset: 1px;
-  border-color: #2e5938;
+  outline: none;
+  border-color: var(--btn-confirm, #305839);
+  box-shadow: 0 0 0 3px rgba(48, 88, 57, 0.15);
 }
 
 .nr-textarea {
   resize: vertical;
-  min-height: 76px;
+  min-height: 110px;
 }
 
+/* Warm Beige Select Dropdown — matches Atlas Datos de Renuncia & GestionForm */
+.nr-select-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.nr-select {
+  height: 40px;
+  width: 100%;
+  padding: 8px 36px 8px 14px;
+  border-radius: 8px;
+  border: 1px solid #c4b59c;
+  background-color: var(--users-secondary-200, #d7cab2);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--admin-primary-900, #1a2e1c);
+  outline: none;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  box-sizing: border-box;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.nr-select:focus {
+  border-color: var(--btn-confirm, #305839);
+  box-shadow: 0 0 0 3px rgba(48, 88, 57, 0.18);
+}
+
+.nr-select:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.nr-select-caret {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--admin-primary-900, #1a2e1c);
+}
+
+/* DatePicker */
 .nr-datepicker-wrap {
   position: relative;
   display: flex;
@@ -192,7 +302,7 @@
 .nr-datepicker-icon {
   position: absolute;
   right: 12px;
-  color: #5b695d;
+  color: #686b66;
   pointer-events: none;
 }
 
@@ -202,6 +312,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  max-width: 680px;
 }
 
 .nr-search-input-box {
@@ -213,7 +324,7 @@
 .nr-search-icon {
   position: absolute;
   left: 12px;
-  color: #5b695d;
+  color: #686b66;
   pointer-events: none;
 }
 
@@ -226,7 +337,7 @@
   position: absolute;
   right: 12px;
   font-size: 12px;
-  color: #5b695d;
+  color: #686b66;
 }
 
 .nr-suggestions-dropdown {
@@ -236,7 +347,7 @@
   right: 0;
   z-index: 40;
   background-color: #ffffff;
-  border: 1px solid #c5bca9;
+  border: 1px solid var(--users-secondary-300, #c8b593);
   border-radius: 8px;
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.14);
   max-height: 260px;
@@ -262,7 +373,7 @@
 }
 
 .nr-suggestion-item:hover {
-  background-color: #ebf0e3;
+  background-color: var(--users-secondary-50, #f6f3ee);
 }
 
 .nr-suggestion-main {
@@ -271,7 +382,7 @@
   justify-content: space-between;
   gap: 10px;
   font-size: 14px;
-  color: #1a241b;
+  color: var(--admin-primary-900, #1a2e1c);
 }
 
 .nr-suggestion-estado {
@@ -303,11 +414,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
   gap: 14px;
-  padding: 12px 16px;
-  background-color: #ebf0e3;
-  border: 1px solid #8eb180;
+  padding: 14px 16px;
+  min-height: 92px;
+  box-sizing: border-box;
+  flex: 1;
+  background-color: var(--users-secondary-100, #e7dfd0);
+  border: 1.5px solid var(--users-secondary-300, #c8b593);
   border-radius: 8px;
 }
 
@@ -315,13 +428,15 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
+  flex: 1;
 }
 
 .nr-selected-docente-avatar {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background-color: #1f3b2c;
+  background-color: var(--btn-confirm, #305839);
   color: #ffffff;
   display: inline-flex;
   align-items: center;
@@ -332,9 +447,10 @@
 .nr-selected-docente-name {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   font-size: 15px;
-  color: #162417;
+  color: var(--admin-primary-900, #1a2e1c);
 }
 
 .nr-docente-estado-pill {
@@ -342,15 +458,15 @@
   font-weight: 700;
   padding: 2px 9px;
   border-radius: 999px;
-  background-color: #1f3b2c;
+  background-color: var(--btn-confirm, #305839);
   color: #ffffff;
 }
 
 .nr-selected-docente-meta {
-  margin-top: 3px;
+  margin-top: 4px;
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 3px 12px;
   font-size: 13px;
   color: #3d4d3f;
 }
@@ -360,18 +476,22 @@
   align-items: center;
   gap: 6px;
   padding: 7px 12px;
-  border: 1px solid #a9b9a0;
+  border: 1px solid #b0a288;
   border-radius: 6px;
   background-color: #ffffff;
-  color: #1f3b2c;
+  color: var(--admin-primary-900, #1a2e1c);
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .nr-btn-change-docente:hover:not(:disabled) {
-  background-color: #f4f7f1;
+  background-color: var(--users-secondary-50, #f6f3ee);
+  border-color: var(--admin-primary-900, #1a2e1c);
 }
 
 /* Designaciones radio cards */
@@ -383,34 +503,38 @@
 
 .nr-designaciones-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
   gap: 12px;
+  flex: 1;
 }
 
 .nr-designacion-option {
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 12px 14px;
-  border: 1.5px solid #d5cab6;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  min-height: 92px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--users-secondary-200, #d7cab2);
   border-radius: 8px;
-  background-color: #faf7f2;
+  background-color: #ffffff;
   cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .nr-designacion-option:hover {
-  border-color: #6b915f;
+  border-color: var(--users-secondary-400, #b8a075);
 }
 
 .nr-designacion-option.selected {
-  border-color: #1f3b2c;
-  background-color: #ebf0e3;
+  border-color: var(--btn-confirm, #305839);
+  background-color: var(--users-secondary-100, #e7dfd0);
+  box-shadow: 0 0 0 1px rgba(48, 88, 57, 0.2);
 }
 
 .nr-designacion-option input[type='radio'] {
   margin-top: 3px;
-  accent-color: #1f3b2c;
+  accent-color: var(--btn-confirm, #305839);
 }
 
 .nr-designacion-option-body {
@@ -426,15 +550,15 @@
   justify-content: space-between;
   gap: 8px;
   font-size: 14px;
-  color: #162417;
+  color: var(--admin-primary-900, #1a2e1c);
 }
 
 .nr-designacion-res {
   font-size: 12px;
   font-weight: 600;
-  color: #2f5236;
-  background-color: rgba(255, 255, 255, 0.8);
-  padding: 2px 7px;
+  color: var(--admin-primary-900, #1a2e1c);
+  background-color: var(--users-secondary-200, #d7cab2);
+  padding: 2px 8px;
   border-radius: 4px;
 }
 
@@ -450,10 +574,11 @@
 
 /* Switch */
 .nr-switch-card {
-  padding: 12px 14px;
+  padding: 12px 15px;
   border-radius: 8px;
-  background-color: #f6f3eb;
-  border: 1px solid #ddd3c0;
+  background-color: var(--users-secondary-100, #e7dfd0);
+  border: 1px solid var(--users-secondary-300, #c8b593);
+  max-width: 760px;
 }
 
 .nr-switch-label {
@@ -475,7 +600,7 @@
   width: 42px;
   height: 24px;
   border-radius: 999px;
-  background-color: #b7afa0;
+  background-color: #a89f8e;
   flex-shrink: 0;
   margin-top: 2px;
   transition: background-color 0.15s ease;
@@ -502,7 +627,7 @@
 }
 
 .nr-switch-checkbox:focus-visible + .nr-switch-track {
-  outline: 2px solid #1f3b2c;
+  outline: 2px solid var(--admin-primary-900, #1a2e1c);
   outline-offset: 2px;
 }
 
@@ -511,7 +636,7 @@
   flex-direction: column;
   gap: 2px;
   font-size: 14px;
-  color: #1c281e;
+  color: var(--admin-primary-900, #1a2e1c);
 }
 
 .nr-switch-text small {
@@ -520,49 +645,81 @@
   line-height: 1.35;
 }
 
-/* File upload */
-.nr-upload-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
+/* File Attachment Box — matches Atlas Datos de Renuncia white bordered box */
 .nr-file-input-hidden {
   display: none;
 }
 
-.nr-upload-btn {
+.nr-upload-trigger {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 9px 15px;
-  border: 1.5px dashed #7f9a74;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid #c4b59c;
   border-radius: 6px;
-  background-color: #f4f7f1;
-  color: #1f3b2c;
+  background-color: var(--users-secondary-200, #d7cab2);
+  color: var(--admin-primary-900, #1a2e1c);
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.nr-upload-btn:hover:not(:disabled) {
-  background-color: #e6eee0;
+.nr-upload-trigger:hover:not(:disabled) {
+  background-color: var(--users-secondary-300, #c8b593);
 }
 
-.nr-upload-hint {
-  font-size: 12.5px;
-  color: #5b695d;
+.nr-upload-trigger:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.nr-files-box {
+  background-color: #ffffff;
+  border: 1px solid #969994;
+  border-radius: 8px;
+  min-height: 104px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+.nr-files-empty-btn {
+  flex: 1;
+  width: 100%;
+  min-height: 78px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: transparent;
+  border: 1.5px dashed var(--users-secondary-200, #d7cab2);
+  border-radius: 6px;
+  color: #686b66;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 12px 16px;
+  text-align: center;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.nr-files-empty-btn:hover:not(:disabled) {
+  background-color: var(--users-secondary-50, #f6f3ee);
+  border-color: var(--users-secondary-400, #b8a075);
+  color: var(--admin-primary-900, #1a2e1c);
 }
 
 .nr-files-list {
   list-style: none;
-  margin: 8px 0 0 0;
+  margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .nr-file-item {
@@ -570,11 +727,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 8px 12px;
-  background-color: #f7f4ed;
-  border: 1px solid #ddd3c0;
+  padding: 6px 8px;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: 13.5px;
+  transition: background-color 0.12s ease;
+}
+
+.nr-file-item:hover {
+  background-color: var(--users-secondary-50, #f6f3ee);
 }
 
 .nr-file-info {
@@ -584,16 +744,21 @@
   min-width: 0;
 }
 
+.nr-file-icon {
+  color: #515350;
+  flex-shrink: 0;
+}
+
 .nr-file-name {
-  font-weight: 600;
-  color: #1d2a1f;
+  font-weight: 500;
+  color: var(--admin-primary-900, #1a2e1c);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .nr-file-size {
-  color: #5b695d;
+  color: #686b66;
   font-size: 12px;
   flex-shrink: 0;
 }
@@ -601,47 +766,91 @@
 .nr-file-remove {
   background: none;
   border: none;
-  color: #991b1b;
+  color: var(--btn-delete, #890505);
   cursor: pointer;
   padding: 4px;
   border-radius: 4px;
   display: inline-flex;
+  opacity: 0.8;
 }
 
 .nr-file-remove:hover:not(:disabled) {
   background-color: #fee2e2;
+  opacity: 1;
 }
 
-/* Footer & Buttons */
+/* Footer & Buttons — matching Atlas crimson + forest green buttons */
 .nr-footer {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
-  padding-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--users-secondary-200, #d7cab2);
+}
+
+.nr-footer-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .nr-btn-primary {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 20px;
+  padding: 10px 22px;
   border: none;
   border-radius: 6px;
-  background-color: #1f3b2c;
+  background-color: var(--btn-confirm, #305839);
   color: #ffffff;
   font-family: inherit;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.1s ease;
 }
 
 .nr-btn-primary:hover:not(:disabled) {
-  background-color: #162b20;
+  background-color: #24432b;
+}
+
+.nr-btn-primary:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .nr-btn-primary:disabled {
   opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.nr-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 6px;
+  background-color: var(--btn-delete, #890505);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.nr-btn-danger:hover:not(:disabled) {
+  background-color: #6e0404;
+}
+
+.nr-btn-danger:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.nr-btn-danger:disabled {
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
@@ -650,24 +859,25 @@
   align-items: center;
   gap: 8px;
   padding: 10px 18px;
-  border: 1px solid #bfb5a1;
+  border: 1px solid #b0a288;
   border-radius: 6px;
   background-color: #ffffff;
-  color: #262623;
+  color: var(--admin-primary-900, #1a2e1c);
   font-family: inherit;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
+  transition: background-color 0.15s ease;
 }
 
 .nr-btn-secondary:hover:not(:disabled) {
-  background-color: #f0ebe0;
+  background-color: var(--users-secondary-100, #e7dfd0);
 }
 
 .nr-btn-ghost {
   background: none;
   border: none;
-  color: #1f3b2c;
+  color: var(--btn-confirm, #305839);
   font-family: inherit;
   font-size: 14px;
   font-weight: 600;
@@ -692,18 +902,20 @@
   flex-wrap: wrap;
   gap: 14px;
   padding-bottom: 16px;
-  border-bottom: 1px solid #e3dac9;
+  border-bottom: 1px solid var(--users-secondary-200, #d7cab2);
 }
 
 .nr-success-icon {
-  color: #166534;
+  color: var(--btn-confirm, #305839);
   flex-shrink: 0;
 }
 
 .nr-success-title {
   margin: 0;
-  font-size: 21px;
-  color: #162c19;
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: 24px;
+  font-weight: 400;
+  color: var(--admin-primary-900, #1a2e1c);
 }
 
 .nr-success-subtitle {
@@ -739,8 +951,8 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 14px;
-  background-color: #ebf0e3;
-  border: 1px solid #c3d1b7;
+  background-color: var(--users-secondary-100, #e7dfd0);
+  border: 1px solid var(--users-secondary-300, #c8b593);
   border-radius: 8px;
   padding: 16px;
 }

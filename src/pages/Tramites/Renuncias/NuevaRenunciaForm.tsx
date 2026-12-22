@@ -6,9 +6,9 @@ import {
   FiAlertCircle,
   FiCalendar,
   FiCheckCircle,
+  FiChevronDown,
   FiChevronLeft,
   FiFileText,
-  FiPaperclip,
   FiPrinter,
   FiSearch,
   FiTrash2,
@@ -422,8 +422,9 @@ export default function NuevaRenunciaForm({
         )}
 
         <form className="nr-form" onSubmit={handleSubmit} noValidate>
-          {/* 1. Docente selector */}
-          <section className="nr-section" aria-labelledby={docenteSectionId}>
+          <div className={`nr-top-sections ${selectedDocente ? 'nr-top-sections--split' : ''}`}>
+            {/* 1. Docente selector */}
+            <section className="nr-section nr-section--top" aria-labelledby={docenteSectionId}>
             <h2 id={docenteSectionId} className="nr-section-title">
               1. Docente en estado Activo
             </h2>
@@ -527,7 +528,7 @@ export default function NuevaRenunciaForm({
 
           {/* 2. Designaciones activas */}
           {selectedDocente && (
-            <section className="nr-section" aria-labelledby={designacionSectionId}>
+            <section className="nr-section nr-section--top" aria-labelledby={designacionSectionId}>
               <h2 id={designacionSectionId} className="nr-section-title">
                 2. Designación activa a renunciar
               </h2>
@@ -602,6 +603,7 @@ export default function NuevaRenunciaForm({
               )}
             </section>
           )}
+          </div>
 
           {/* 3. Datos de la renuncia */}
           <section className="nr-section" aria-labelledby={datosSectionId}>
@@ -632,32 +634,35 @@ export default function NuevaRenunciaForm({
               </label>
             </div>
 
-            <div className="nr-grid-2">
+            <div className="nr-grid-3">
               <div className="nr-field">
                 <label htmlFor={motivoSelectId} className="nr-label">
-                  Motivo de renuncia <span className="nr-req">*</span>
+                  Motivo <span className="nr-req">*</span>
                 </label>
-                <select
-                  id={motivoSelectId}
-                  className="nr-input"
-                  value={motivoId}
-                  onChange={(e) => setMotivoId(e.target.value)}
-                  disabled={isSubmitting}
-                  required
-                >
-                  <option value="">Seleccioná un motivo...</option>
-                  {motivos.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.nombre}
-                    </option>
-                  ))}
-                </select>
+                <div className="nr-select-wrapper">
+                  <select
+                    id={motivoSelectId}
+                    className="nr-select"
+                    value={motivoId}
+                    onChange={(e) => setMotivoId(e.target.value)}
+                    disabled={isSubmitting}
+                    required
+                  >
+                    <option value="">Seleccione</option>
+                    {motivos.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.nombre}
+                      </option>
+                    ))}
+                  </select>
+                  <FiChevronDown className="nr-select-caret" size={16} aria-hidden="true" />
+                </div>
               </div>
 
               <div className="nr-field">
                 <div className="nr-label-row">
                   <label htmlFor={nroResolucionId} className="nr-label">
-                    {esParteNovedades ? 'N° de Parte de Novedades' : 'N° de Resolución'}{' '}
+                    {esParteNovedades ? 'N° Parte de Novedades' : 'N° Resolución'}{' '}
                     <span className="nr-req">*</span>
                   </label>
                   <span className="nr-counter">
@@ -671,7 +676,7 @@ export default function NuevaRenunciaForm({
                   value={nroResolucion}
                   maxLength={MAX_NRO_RESOLUCION_RENUNCIA}
                   onChange={(e) => setNroResolucion(e.target.value)}
-                  placeholder={esParteNovedades ? 'Ej: PN-042/2026' : 'Ej: RES-100/2026'}
+                  placeholder={esParteNovedades ? 'Ej: PN-042/2026' : 'Ingrese valor'}
                   disabled={isSubmitting}
                   required
                 />
@@ -679,7 +684,7 @@ export default function NuevaRenunciaForm({
 
               <div className="nr-field">
                 <label htmlFor={fechaEfectivaId} className="nr-label">
-                  Fecha efectiva de renuncia <span className="nr-req">*</span>
+                  Fecha de Renuncia <span className="nr-req">*</span>
                 </label>
                 <div className="nr-datepicker-wrap">
                   <DatePicker
@@ -700,33 +705,44 @@ export default function NuevaRenunciaForm({
               </div>
             </div>
 
-            <div className="nr-field">
-              <div className="nr-label-row">
-                <label htmlFor={observacionesId} className="nr-label">
-                  Observaciones o comentarios (opcional)
-                </label>
-                <span className="nr-counter">
-                  {observaciones.length}/{MAX_OBSERVACIONES_RENUNCIA}
-                </span>
+            <div className="nr-bottom-fields">
+              <div className="nr-field">
+                <div className="nr-label-row">
+                  <label htmlFor={observacionesId} className="nr-label">
+                    Observaciones o Comentarios
+                  </label>
+                  <span className="nr-counter">
+                    {observaciones.length}/{MAX_OBSERVACIONES_RENUNCIA}
+                  </span>
+                </div>
+                <textarea
+                  id={observacionesId}
+                  className="nr-textarea"
+                  rows={4}
+                  maxLength={MAX_OBSERVACIONES_RENUNCIA}
+                  value={observaciones}
+                  onChange={(e) => setObservaciones(e.target.value)}
+                  placeholder="Detalle adicional o aclaraciones administrativas (opcional, máx. 500 caracteres)..."
+                  disabled={isSubmitting}
+                />
               </div>
-              <textarea
-                id={observacionesId}
-                className="nr-textarea"
-                rows={3}
-                maxLength={MAX_OBSERVACIONES_RENUNCIA}
-                value={observaciones}
-                onChange={(e) => setObservaciones(e.target.value)}
-                placeholder="Detalle adicional o aclaraciones administrativas (máx. 500 caracteres)..."
-                disabled={isSubmitting}
-              />
-            </div>
 
-            {/* Archivos adjuntos */}
-            <div className="nr-field">
-              <label htmlFor={archivosInputId} className="nr-label">
-                Documentación adjunta (opcional, múltiples archivos)
-              </label>
-              <div className="nr-upload-row">
+              {/* Archivos adjuntos */}
+              <div className="nr-field">
+                <div className="nr-label-row">
+                  <label htmlFor={archivosInputId} className="nr-label">
+                    Adjuntar Archivos
+                  </label>
+                  <button
+                    type="button"
+                    className="nr-upload-trigger"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={isSubmitting}
+                  >
+                    <FiUpload size={14} aria-hidden="true" />
+                    <span>Agregar archivos</span>
+                  </button>
+                </div>
                 <input
                   ref={fileInputRef}
                   id={archivosInputId}
@@ -736,54 +752,75 @@ export default function NuevaRenunciaForm({
                   onChange={handleFilesSelected}
                   disabled={isSubmitting}
                 />
-                <button
-                  type="button"
-                  className="nr-upload-btn"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={isSubmitting}
-                >
-                  <FiUpload size={16} aria-hidden="true" />
-                  <span>Adjuntar archivos</span>
-                </button>
-                <span className="nr-upload-hint">
-                  Nota de renuncia firmada, resolución escaneada o respaldos (PDF, imágenes, etc.).
-                </span>
+                <div className="nr-files-box">
+                  {archivos.length > 0 ? (
+                    <ul className="nr-files-list">
+                      {archivos.map((file, idx) => (
+                        <li key={`${file.name}-${file.size}-${idx}`} className="nr-file-item">
+                          <div className="nr-file-info">
+                            <FiFileText size={15} className="nr-file-icon" aria-hidden="true" />
+                            <span className="nr-file-name">{file.name}</span>
+                            <span className="nr-file-size">({formatBytesDisplay(file.size)})</span>
+                          </div>
+                          <button
+                            type="button"
+                            className="nr-file-remove"
+                            onClick={() => handleRemoveFile(idx)}
+                            disabled={isSubmitting}
+                            aria-label={`Quitar ${file.name}`}
+                          >
+                            <FiTrash2 size={14} />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <button
+                      type="button"
+                      className="nr-files-empty-btn"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={isSubmitting}
+                    >
+                      <FiUpload size={16} aria-hidden="true" />
+                      <span>
+                        Hacé clic para adjuntar nota de renuncia firmada, resolución escaneada o
+                        respaldos (opcional).
+                      </span>
+                    </button>
+                  )}
+                </div>
               </div>
-
-              {archivos.length > 0 && (
-                <ul className="nr-files-list">
-                  {archivos.map((file, idx) => (
-                    <li key={`${file.name}-${file.size}-${idx}`} className="nr-file-item">
-                      <div className="nr-file-info">
-                        <FiPaperclip size={14} aria-hidden="true" />
-                        <span className="nr-file-name">{file.name}</span>
-                        <span className="nr-file-size">({formatBytesDisplay(file.size)})</span>
-                      </div>
-                      <button
-                        type="button"
-                        className="nr-file-remove"
-                        onClick={() => handleRemoveFile(idx)}
-                        disabled={isSubmitting}
-                        aria-label={`Quitar ${file.name}`}
-                      >
-                        <FiTrash2 size={14} />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
             </div>
           </section>
 
           <footer className="nr-footer">
-            <button
-              type="button"
-              className="nr-btn-secondary"
-              onClick={onBack}
-              disabled={isSubmitting}
-            >
-              Cancelar
-            </button>
+            <div className="nr-footer-left">
+              <button
+                type="button"
+                className="nr-btn-danger"
+                onClick={handleResetForm}
+                disabled={
+                  isSubmitting ||
+                  (!selectedDocente &&
+                    !motivoId &&
+                    !nroResolucion &&
+                    !fechaEfectiva &&
+                    !observaciones &&
+                    archivos.length === 0)
+                }
+              >
+                <FiTrash2 size={15} aria-hidden="true" />
+                <span>Limpiar</span>
+              </button>
+              <button
+                type="button"
+                className="nr-btn-secondary"
+                onClick={onBack}
+                disabled={isSubmitting}
+              >
+                Cancelar
+              </button>
+            </div>
             <button
               type="submit"
               className="nr-btn-primary"
