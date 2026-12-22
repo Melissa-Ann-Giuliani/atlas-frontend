@@ -43,6 +43,7 @@ interface DesignacionProps {
   redesignacionData?: any;
   onClearRedesignacion?: () => void;
   initialTab?: TramiteTab;
+  initialRenunciasEstado?: string;
   onTabChange?: (tab: TramiteTab) => void;
 }
 
@@ -288,6 +289,7 @@ export default function Designacion({
   redesignacionData,
   onClearRedesignacion,
   initialTab = 'designaciones',
+  initialRenunciasEstado = '',
   onTabChange,
 }: DesignacionProps) {
   const [activeTab, setActiveTab] = useState<TramiteTab>(initialTab);
@@ -1471,7 +1473,7 @@ export default function Designacion({
             {activeTab === 'licencias' ? (
               <GestionLicencias onLogout={onLogout} />
             ) : activeTab === 'renuncias' ? (
-              <GestionRenuncias onLogout={onLogout} />
+              <GestionRenuncias onLogout={onLogout} initialEstado={initialRenunciasEstado} />
             ) : (
               <>
             {/* Retroceder Link */}

@@ -44,12 +44,14 @@ registerLocale('es', es);
 
 interface GestionRenunciasProps {
   onLogout?: () => void;
+  initialEstado?: string;
 }
 
 const PAGE_SIZE = 10;
 
-export default function GestionRenuncias({ onLogout }: GestionRenunciasProps) {
+export default function GestionRenuncias({ onLogout, initialEstado = '' }: GestionRenunciasProps) {
   const docenteFilterId = useId();
+  const estadoFilterId = useId();
   const motivoFilterId = useId();
   const unidadFilterId = useId();
   const fechaDesdeId = useId();
@@ -77,10 +79,16 @@ export default function GestionRenuncias({ onLogout }: GestionRenunciasProps) {
     useState<DocenteSearchOption | null>(null);
   const docenteFilterRef = useRef<HTMLDivElement>(null);
 
+  const [estado, setEstado] = useState<string>(initialEstado);
   const [motivoId, setMotivoId] = useState<string>('');
   const [unidadId, setUnidadId] = useState<string>('');
   const [fechaDesde, setFechaDesde] = useState<string>('');
   const [fechaHasta, setFechaHasta] = useState<string>('');
+
+  useEffect(() => {
+    setEstado(initialEstado);
+    setPage(0);
+  }, [initialEstado]);
 
   // List & Pagination
   const [items, setItems] = useState<RenunciaListDTO[]>([]);
@@ -183,6 +191,7 @@ export default function GestionRenuncias({ onLogout }: GestionRenunciasProps) {
         const res = await fetchRenuncias(
           {
             docenteId: selectedFilterDocenteId,
+            estado: estado || undefined,
             motivoId: motivoId || undefined,
             unidadId: canFilterUnidad && unidadId ? unidadId : undefined,
             fechaDesde: fechaDesde || undefined,
@@ -216,6 +225,7 @@ export default function GestionRenuncias({ onLogout }: GestionRenunciasProps) {
     canViewList,
     viewMode,
     selectedFilterDocenteId,
+    estado,
     motivoId,
     unidadId,
     canFilterUnidad,
@@ -232,7 +242,7 @@ export default function GestionRenuncias({ onLogout }: GestionRenunciasProps) {
     : listError;
 
   const hasActiveFilters = Boolean(
-    selectedFilterDocente || motivoId || (canFilterUnidad && unidadId) || fechaDesde || fechaHasta
+    selectedFilterDocente || estado || motivoId || (canFilterUnidad && unidadId) || fechaDesde || fechaHasta
   );
 
   const handleClearFilters = () => {
@@ -240,6 +250,7 @@ export default function GestionRenuncias({ onLogout }: GestionRenunciasProps) {
     setDocenteSearchTerm('');
     setDocenteSuggestions([]);
     setShowDocenteSuggestions(false);
+    setEstado('');
     setMotivoId('');
     setUnidadId('');
     setFechaDesde('');
@@ -537,6 +548,27 @@ export default function GestionRenuncias({ onLogout }: GestionRenunciasProps) {
                 )}
               </div>
             )}
+          </div>
+
+          {/* Estado filter */}
+          <div className="gr-filter-field">
+            <label htmlFor={estadoFilterId} className="gr-filter-label">
+              Estado
+            </label>
+            <select
+              id={estadoFilterId}
+              className="gr-filter-input"
+              value={estado}
+              onChange={(e) => {
+                setEstado(e.target.value);
+                setPage(0);
+              }}
+            >
+              <option value="">Todos los estados</option>
+              <option value="PARTE_NOVEDADES">Parte de Novedades</option>
+              <option value="RESUELTA">Resuelta</option>
+              <option value="EFECTIVA">Efectiva</option>
+            </select>
           </div>
 
           {/* Motivo filter */}

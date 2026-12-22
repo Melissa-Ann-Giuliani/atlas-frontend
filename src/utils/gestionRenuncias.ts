@@ -110,6 +110,7 @@ export interface RenunciasQueryParams {
   docenteId?: number | string;
   motivoId?: number | string;
   unidadId?: number | string;
+  estado?: EstadoRenuncia | string;
   fechaDesde?: string;
   fechaHasta?: string;
   page?: number;
@@ -311,6 +312,9 @@ export const fetchRenuncias = async (
   }
   if (params.unidadId !== undefined && params.unidadId !== '') {
     qs.set('unidadId', String(params.unidadId));
+  }
+  if (params.estado !== undefined && params.estado !== '') {
+    qs.set('estado', String(params.estado));
   }
   if (params.fechaDesde) {
     qs.set('fechaDesde', params.fechaDesde);

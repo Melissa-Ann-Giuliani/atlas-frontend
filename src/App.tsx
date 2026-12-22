@@ -285,6 +285,7 @@ function App() {
     }
     return 'designaciones';
   });
+  const [renunciasInitialEstado, setRenunciasInitialEstado] = useState<string>('');
 
   const updateTramitesTab = (tab: TramiteTab) => {
     setTramitesTab(tab);
@@ -379,6 +380,7 @@ function App() {
     setNewUserReturnPage(null);
     setAltaCargoReturnPage(null);
     setRedesignacionData(null);
+    setRenunciasInitialEstado('');
     setActivePage('inicio');
     setMustChangePasswordState(false);
     setIsAuthenticated(false);
@@ -546,6 +548,7 @@ function App() {
         sessionStorage.setItem('atlas_redesignacion_data', JSON.stringify(data));
         setTramitesTab('designaciones');
         sessionStorage.setItem('atlas_tramites_tab', 'designaciones');
+        setRenunciasInitialEstado('');
       } else {
         setRedesignacionData(null);
         sessionStorage.removeItem('atlas_redesignacion_data');
@@ -553,9 +556,13 @@ function App() {
           setTramitesTab(data.tab);
           sessionStorage.setItem('atlas_tramites_tab', data.tab);
         }
+        setRenunciasInitialEstado(
+          typeof data?.renunciasEstado === 'string' ? data.renunciasEstado : ''
+        );
       }
     } else {
       setRedesignacionData(null);
+      setRenunciasInitialEstado('');
       sessionStorage.removeItem('atlas_redesignacion_data');
     }
 
@@ -887,6 +894,7 @@ function App() {
                 sessionStorage.removeItem('atlas_redesignacion_data');
               }}
               initialTab={tramitesTab}
+              initialRenunciasEstado={renunciasInitialEstado}
               onTabChange={updateTramitesTab}
             />
           );
