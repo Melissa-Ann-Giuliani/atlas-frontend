@@ -24,6 +24,7 @@ const SESSION_STORAGE_KEYS = [
   'atlas_alta_cargo_return_page',
   'atlas_redesignacion_data',
   'atlas_tramites_tab',
+  'atlas_selected_renuncia_id',
   USER_PROFILE_CACHE_KEY,
 ] as const;
 

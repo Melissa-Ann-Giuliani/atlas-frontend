@@ -6,6 +6,7 @@ import './Designacion.css';
 import Sidebar from '../../../components/Sidebar';
 import Topbar from '../../../components/Topbar';
 import GestionLicencias from '../Licencias/GestionLicencias';
+import GestionRenuncias from '../Renuncias/GestionRenuncias';
 import { generateAndUploadDesignacionPdf } from '../../../utils/designacionPdf';
 import logoUnsjImg from '../../../assets/membrete/logo-unsj.png';
 import logo50AniosImg from '../../../assets/membrete/logo-50-anios.png';
@@ -42,6 +43,7 @@ interface DesignacionProps {
   redesignacionData?: any;
   onClearRedesignacion?: () => void;
   initialTab?: TramiteTab;
+  initialRenunciasEstado?: string;
   onTabChange?: (tab: TramiteTab) => void;
 }
 
@@ -287,6 +289,7 @@ export default function Designacion({
   redesignacionData,
   onClearRedesignacion,
   initialTab = 'designaciones',
+  initialRenunciasEstado = '',
   onTabChange,
 }: DesignacionProps) {
   const [activeTab, setActiveTab] = useState<TramiteTab>(initialTab);
@@ -685,7 +688,7 @@ export default function Designacion({
   const handleTabClick = (tab: TramiteTab) => {
     setActiveTab(tab);
     onTabChange?.(tab);
-    if (tab !== 'designaciones' && tab !== 'licencias') {
+    if (tab !== 'designaciones' && tab !== 'licencias' && tab !== 'renuncias') {
       setFeedback({
         type: 'info',
         message: `El módulo de ${tab.charAt(0).toUpperCase() + tab.slice(1)} está en proceso de diseño.`,
@@ -1469,6 +1472,8 @@ export default function Designacion({
 
             {activeTab === 'licencias' ? (
               <GestionLicencias onLogout={onLogout} />
+            ) : activeTab === 'renuncias' ? (
+              <GestionRenuncias onLogout={onLogout} initialEstado={initialRenunciasEstado} />
             ) : (
               <>
             {/* Retroceder Link */}

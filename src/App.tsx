@@ -20,15 +20,24 @@ import ModificarCatedra from './pages/Gestion/ModificarCatedra/ModificarCatedra'
 import BajaCatedra from './pages/Gestion/BajaCatedra/BajaCatedra'
 import Vencimientos from './pages/Gestion/Vencimientos/Vencimientos'
 import Designacion, { type TramiteTab } from './pages/Tramites/Designacion/Designacion'
+import RenunciaDetallePage from './pages/Tramites/Renuncias/RenunciaDetallePage'
 import Historial, { type HistorialTab } from './pages/Historial/Historial'
 import AlertasCorreccion from './pages/AlertasCorreccion/AlertasCorreccion'
 import Perfil from './pages/Perfil/Perfil'
 import InicioDocente from './pages/Docente/InicioDocente/InicioDocente'
 import SolicitarLicencia from './pages/Docente/SolicitarLicencia/SolicitarLicencia'
 
-type Page = 'inicio' | 'listado' | 'tramites' | 'designacion' | 'gestion' | 'vencimientos' | 'historial' | 'alertas' | 'perfil' | 'solicitar_licencia' | 'docente_detalle' | 'cargo_detalle' | 'licencia_detalle' | 'modificar_docente' | 'modificar_usuario' | 'baja_usuario' | 'nuevo_usuario' | 'alta_cargo' | 'modificar_cargo' | 'baja_cargo' | 'alta_materia' | 'modificar_materia' | 'baja_materia' | 'alta_catedra' | 'modificar_catedra' | 'baja_catedra';
+type Page = 'inicio' | 'listado' | 'tramites' | 'designacion' | 'renuncia_detalle' | 'gestion' | 'vencimientos' | 'historial' | 'alertas' | 'perfil' | 'solicitar_licencia' | 'docente_detalle' | 'cargo_detalle' | 'licencia_detalle' | 'modificar_docente' | 'modificar_usuario' | 'baja_usuario' | 'nuevo_usuario' | 'alta_cargo' | 'modificar_cargo' | 'baja_cargo' | 'alta_materia' | 'modificar_materia' | 'baja_materia' | 'alta_catedra' | 'modificar_catedra' | 'baja_catedra';
 
-const DOCENTE_ALLOWED_PAGES: ReadonlySet<Page> = new Set<Page>(['inicio', 'perfil', 'solicitar_licencia']);
+const DOCENTE_ALLOWED_PAGES: ReadonlySet<Page> = new Set<Page>(['inicio', 'perfil', 'solicitar_licencia', 'renuncia_detalle']);
+
+const extractRenunciaIdFromPath = (path: string): number | null => {
+  const clean = path.split('?')[0].replace(/^\/+|\/+$/g, '');
+  const match = clean.match(/^(?:tramites\/)?renuncias\/(\d+)$/);
+  if (!match) return null;
+  const parsed = Number(match[1]);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+};
 
 const getPathFromPage = (page: Page): string => {
   if (page === 'docente_detalle') return 'listado/docente_detalle';
@@ -57,6 +66,9 @@ const getPageFromPath = (path: string): Page => {
   const cleanPath = path.split('?')[0].replace(/^\/+|\/+$/g, '');
 
   if (isDocente()) {
+    if (extractRenunciaIdFromPath(cleanPath) !== null) {
+      return 'renuncia_detalle';
+    }
     if (
       cleanPath === 'licencias/solicitar' ||
       cleanPath === 'solicitar-licencia' ||
@@ -77,7 +89,8 @@ const getPageFromPath = (path: string): Page => {
   if (cleanPath === 'gestion/modificar_docente' || cleanPath === 'gestion/modificar_usuario') return 'modificar_usuario';
   if (cleanPath === 'gestion/baja_usuario') return 'baja_usuario';
   if (cleanPath === 'gestion/nuevo_usuario' || cleanPath === 'gestion/alta_usuario') return 'nuevo_usuario';
-  if (cleanPath === 'tramites' || cleanPath === 'tramites/designacion' || cleanPath === 'tramites/licencias' || cleanPath === 'designacion') return 'tramites';
+  if (extractRenunciaIdFromPath(cleanPath) !== null) return 'renuncia_detalle';
+  if (cleanPath === 'tramites' || cleanPath === 'tramites/designacion' || cleanPath === 'tramites/licencias' || cleanPath === 'tramites/renuncias' || cleanPath === 'designacion') return 'tramites';
   if (cleanPath === 'gestion/alta_cargo') return 'alta_cargo';
   if (cleanPath === 'gestion/modificar_cargo') return 'modificar_cargo';
   if (cleanPath === 'gestion/alta_materia') return 'alta_materia';
@@ -191,6 +204,13 @@ function App() {
       return null;
     }
   });
+  const [selectedRenunciaId, setSelectedRenunciaId] = useState<number | null>(() => {
+    const fromPath = extractRenunciaIdFromPath(window.location.pathname.substring(1));
+    if (fromPath !== null) return fromPath;
+    const saved = sessionStorage.getItem('atlas_selected_renuncia_id');
+    const parsed = saved ? Number(saved) : NaN;
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  });
 
   const [newUserInitialRole, setNewUserInitialRole] = useState<string | null>(() => {
     return sessionStorage.getItem('atlas_new_user_initial_role');
@@ -258,18 +278,25 @@ function App() {
   const [tramitesTab, setTramitesTab] = useState<TramiteTab>(() => {
     const cleanPath = window.location.pathname.replace(/^\/+|\/+$/g, '');
     if (cleanPath === 'tramites/licencias') return 'licencias';
+    if (cleanPath === 'tramites/renuncias') return 'renuncias';
     const saved = sessionStorage.getItem('atlas_tramites_tab');
-    if (saved === 'licencias' || saved === 'designaciones') {
+    if (saved === 'licencias' || saved === 'designaciones' || saved === 'renuncias') {
       return saved;
     }
     return 'designaciones';
   });
+  const [renunciasInitialEstado, setRenunciasInitialEstado] = useState<string>('');
 
   const updateTramitesTab = (tab: TramiteTab) => {
     setTramitesTab(tab);
     sessionStorage.setItem('atlas_tramites_tab', tab);
     if (activePage === 'tramites' || activePage === 'designacion') {
-      const targetUrl = tab === 'licencias' ? '/tramites/licencias' : '/tramites';
+      const targetUrl =
+        tab === 'licencias'
+          ? '/tramites/licencias'
+          : tab === 'renuncias'
+            ? '/tramites/renuncias'
+            : '/tramites';
       window.history.replaceState({ page: 'tramites', tramitesTab: tab }, '', targetUrl);
     }
   };
@@ -286,9 +313,13 @@ function App() {
     if (!isAuthenticated) return;
     const currentPath = window.location.pathname.substring(1);
     const targetPath =
-      (activePage === 'tramites' || activePage === 'designacion') && tramitesTab === 'licencias'
-        ? 'tramites/licencias'
-        : getPathFromPage(activePage);
+      activePage === 'renuncia_detalle' && selectedRenunciaId !== null
+        ? `renuncias/${selectedRenunciaId}`
+        : (activePage === 'tramites' || activePage === 'designacion') && tramitesTab === 'licencias'
+          ? 'tramites/licencias'
+          : (activePage === 'tramites' || activePage === 'designacion') && tramitesTab === 'renuncias'
+            ? 'tramites/renuncias'
+            : getPathFromPage(activePage);
     if (currentPath !== targetPath) {
       window.history.pushState({ page: activePage, tab: listadoTab, tramitesTab, cargo: selectedCargo, docente: selectedDocente, licencia: selectedLicencia, cargoHistory }, '', `/${targetPath}`);
     }
@@ -349,6 +380,7 @@ function App() {
     setNewUserReturnPage(null);
     setAltaCargoReturnPage(null);
     setRedesignacionData(null);
+    setRenunciasInitialEstado('');
     setActivePage('inicio');
     setMustChangePasswordState(false);
     setIsAuthenticated(false);
@@ -516,19 +548,32 @@ function App() {
         sessionStorage.setItem('atlas_redesignacion_data', JSON.stringify(data));
         setTramitesTab('designaciones');
         sessionStorage.setItem('atlas_tramites_tab', 'designaciones');
+        setRenunciasInitialEstado('');
       } else {
         setRedesignacionData(null);
         sessionStorage.removeItem('atlas_redesignacion_data');
-        if (data?.tab === 'licencias' || data?.tab === 'designaciones') {
+        if (data?.tab === 'licencias' || data?.tab === 'designaciones' || data?.tab === 'renuncias') {
           setTramitesTab(data.tab);
           sessionStorage.setItem('atlas_tramites_tab', data.tab);
         }
+        setRenunciasInitialEstado(
+          typeof data?.renunciasEstado === 'string' ? data.renunciasEstado : ''
+        );
       }
     } else {
       setRedesignacionData(null);
+      setRenunciasInitialEstado('');
       sessionStorage.removeItem('atlas_redesignacion_data');
     }
 
+
+    if (page === 'renuncia_detalle' && data) {
+      const id = typeof data === 'number' ? data : Number(data?.renunciaId ?? data?.id);
+      if (Number.isFinite(id) && id > 0) {
+        setSelectedRenunciaId(id);
+        sessionStorage.setItem('atlas_selected_renuncia_id', String(id));
+      }
+    }
 
     if (page === 'licencia_detalle' && data) {
       setSelectedLicencia(data);
@@ -605,6 +650,16 @@ function App() {
   if (isAuthenticated) {
     const renderContent = () => {
       if (isDocente()) {
+        if (activePage === 'renuncia_detalle' && selectedRenunciaId !== null) {
+          return (
+            <RenunciaDetallePage
+              renunciaId={selectedRenunciaId}
+              onBack={() => handleNavigate('inicio')}
+              onLogout={handleLogout}
+              onNavigate={handleNavigate}
+            />
+          );
+        }
         if (activePage === 'solicitar_licencia') {
           return <SolicitarLicencia onLogout={handleLogout} onNavigate={handleNavigate} />;
         }
@@ -808,6 +863,24 @@ function App() {
             />
           );
 
+        case 'renuncia_detalle':
+          return selectedRenunciaId !== null ? (
+            <RenunciaDetallePage
+              renunciaId={selectedRenunciaId}
+              onBack={() => handleNavigate('tramites', { tab: 'renuncias' })}
+              onLogout={handleLogout}
+              onNavigate={handleNavigate}
+            />
+          ) : (
+            <Designacion
+              onLogout={handleLogout}
+              onNavigate={handleNavigate}
+              onBack={() => handleNavigate('inicio')}
+              initialTab="renuncias"
+              onTabChange={updateTramitesTab}
+            />
+          );
+
         case 'tramites':
         case 'designacion':
           return (
@@ -821,6 +894,7 @@ function App() {
                 sessionStorage.removeItem('atlas_redesignacion_data');
               }}
               initialTab={tramitesTab}
+              initialRenunciasEstado={renunciasInitialEstado}
               onTabChange={updateTramitesTab}
             />
           );

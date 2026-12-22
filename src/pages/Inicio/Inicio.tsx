@@ -161,6 +161,7 @@ export default function Inicio({ onLogout, onNavigate, onNavigateToListado }: { 
   const [vencimientosResumen, setVencimientosResumen] = useState<DesignacionVencimientosResumen | null>(null);
   const [licenciasCount, setLicenciasCount] = useState<number>(0);
   const [alertasCount, setAlertasCount] = useState<number>(0);
+  const [renunciasParteCount, setRenunciasParteCount] = useState<number>(0);
   const [showNotificationToast, setShowNotificationToast] = useState<boolean>(false);
   const [isToastPaused, setIsToastPaused] = useState<boolean>(false);
   // Remaining milliseconds for modal auto-dismiss (10s animation + 3s delay = 13s)
@@ -256,9 +257,41 @@ export default function Inicio({ onLogout, onNavigate, onNavigateToListado }: { 
       }
     };
 
+    const fetchRenunciasPartePendientes = async () => {
+      if (!canManageLicencias) {
+        setRenunciasParteCount(0);
+        return;
+      }
+
+      try {
+        const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8081';
+        const token = localStorage.getItem('token');
+        const headers: Record<string, string> = {};
+        if (token) {
+          headers['Authorization'] = `Bearer ${token}`;
+        }
+
+        const res = await fetch(`${apiUrl}/api/renuncias?estado=PARTE_NOVEDADES&page=0&size=1`, { headers });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && typeof data.totalElements === 'number') {
+            setRenunciasParteCount(data.totalElements);
+            if (data.totalElements > 0) {
+              setShowNotificationToast(true);
+              setToastTimeLeft(13000);
+              setIsToastClosing(false);
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('No se pudieron cargar las renuncias en parte pendientes para el dashboard:', err);
+      }
+    };
+
     fetchResumenVencimientos();
     fetchLicenciasPendientes();
     fetchAlertasPendientes();
+    fetchRenunciasPartePendientes();
   }, [canManageLicencias]);
 
   const handleCloseToast = () => {
@@ -1140,7 +1173,7 @@ export default function Inicio({ onLogout, onNavigate, onNavigateToListado }: { 
               </div>
             )}
             {/* Toast / Notification Floating Modal with Progress Bar */}
-            {showNotificationToast && (vencimientosResumen || licenciasCount > 0 || alertasCount > 0) && (
+            {showNotificationToast && (vencimientosResumen || licenciasCount > 0 || alertasCount > 0 || renunciasParteCount > 0) && (
               <div
                 className={`dashboard-alert-modal-container ${isToastClosing ? 'closing' : ''}`}
                 onMouseEnter={() => setIsToastPaused(true)}
@@ -1164,22 +1197,24 @@ export default function Inicio({ onLogout, onNavigate, onNavigateToListado }: { 
                   </div>
 
                   <div className="dashboard-alert-modal-content-col">
-                    <div className="dashboard-alert-modal-row">
-                      <span className="dashboard-alert-modal-text">
-                        <strong className="dashboard-alert-modal-keyword">VENCIMIENTOS:</strong> Tiene{' '}
-                        {vencimientosResumen?.totalPorVencer || 0} docent
-                        {(vencimientosResumen?.totalPorVencer || 0) === 1 ? 'e' : 'es'} con designación por vencer
-                      </span>
-                      <button
-                        type="button"
-                        className="dashboard-alert-modal-link-btn"
-                        onClick={() => onNavigate && onNavigate('vencimientos')}
-                      >
-                        Ver más detalles
-                      </button>
-                    </div>
+                    {(vencimientosResumen?.totalPorVencer || 0) > 0 && (
+                      <div className="dashboard-alert-modal-row">
+                        <span className="dashboard-alert-modal-text">
+                          <strong className="dashboard-alert-modal-keyword">VENCIMIENTOS:</strong> Tiene{' '}
+                          {vencimientosResumen?.totalPorVencer || 0} docent
+                          {(vencimientosResumen?.totalPorVencer || 0) === 1 ? 'e' : 'es'} con designación por vencer
+                        </span>
+                        <button
+                          type="button"
+                          className="dashboard-alert-modal-link-btn"
+                          onClick={() => onNavigate && onNavigate('vencimientos')}
+                        >
+                          Ver más detalles
+                        </button>
+                      </div>
+                    )}
 
-                    {canManageLicencias && (
+                    {canManageLicencias && licenciasCount > 0 && (
                       <div className="dashboard-alert-modal-row">
                         <span className="dashboard-alert-modal-text">
                           <strong className="dashboard-alert-modal-keyword">LICENCIAS:</strong> Tiene{' '}
@@ -1195,7 +1230,7 @@ export default function Inicio({ onLogout, onNavigate, onNavigateToListado }: { 
                       </div>
                     )}
 
-                    {canManageLicencias && (
+                    {canManageLicencias && alertasCount > 0 && (
                       <div className="dashboard-alert-modal-row">
                         <span className="dashboard-alert-modal-text">
                           <strong className="dashboard-alert-modal-keyword">ALERTAS:</strong> Tiene{' '}
@@ -1205,6 +1240,22 @@ export default function Inicio({ onLogout, onNavigate, onNavigateToListado }: { 
                           type="button"
                           className="dashboard-alert-modal-link-btn"
                           onClick={() => onNavigate && onNavigate('alertas')}
+                        >
+                          Ver más detalles
+                        </button>
+                      </div>
+                    )}
+
+                    {canManageLicencias && renunciasParteCount > 0 && (
+                      <div className="dashboard-alert-modal-row">
+                        <span className="dashboard-alert-modal-text">
+                          <strong className="dashboard-alert-modal-keyword">RENUNCIAS:</strong> Tiene{' '}
+                          {renunciasParteCount} renuncia{renunciasParteCount === 1 ? '' : 's'} en parte de novedades pendiente{renunciasParteCount === 1 ? '' : 's'} de resolución
+                        </span>
+                        <button
+                          type="button"
+                          className="dashboard-alert-modal-link-btn"
+                          onClick={() => onNavigate && onNavigate('tramites', { tab: 'renuncias', renunciasEstado: 'PARTE_NOVEDADES' })}
                         >
                           Ver más detalles
                         </button>
