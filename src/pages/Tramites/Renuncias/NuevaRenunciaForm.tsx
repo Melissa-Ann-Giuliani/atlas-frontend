@@ -1,6 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import DatePicker, { registerLocale } from 'react-datepicker';
+import { es } from 'date-fns/locale/es';
+import 'react-datepicker/dist/react-datepicker.css';
 import {
   FiAlertCircle,
+  FiCalendar,
   FiCheckCircle,
   FiChevronLeft,
   FiFileText,
@@ -18,9 +22,11 @@ import {
   formatBytesDisplay,
   formatDateShortEs,
   formatEstadoRenunciaLabel,
+  formatLocalDateToIso,
   getEstadoRenunciaVariant,
   MAX_NRO_RESOLUCION_RENUNCIA,
   MAX_OBSERVACIONES_RENUNCIA,
+  parseIsoToLocalDate,
   searchDocentesForRenuncia,
   type DocenteDesignacionOption,
   type DocenteSearchOption,
@@ -28,6 +34,8 @@ import {
   type RenunciaDetailDTO,
 } from '../../../utils/gestionRenuncias';
 import './NuevaRenunciaForm.css';
+
+registerLocale('es', es);
 
 interface NuevaRenunciaFormProps {
   motivos: MotivoRenuncia[];
@@ -51,6 +59,9 @@ export default function NuevaRenunciaForm({
   const fechaEfectivaId = useId();
   const observacionesId = useId();
   const archivosInputId = useId();
+  const docenteSectionId = useId();
+  const designacionSectionId = useId();
+  const datosSectionId = useId();
 
   // Docente search
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -412,8 +423,10 @@ export default function NuevaRenunciaForm({
 
         <form className="nr-form" onSubmit={handleSubmit} noValidate>
           {/* 1. Docente selector */}
-          <fieldset className="nr-section">
-            <legend className="nr-section-title">1. Docente en estado Activo</legend>
+          <section className="nr-section" aria-labelledby={docenteSectionId}>
+            <h2 id={docenteSectionId} className="nr-section-title">
+              1. Docente en estado Activo
+            </h2>
 
             {!selectedDocente ? (
               <div className="nr-search-wrapper" ref={searchBoxRef}>
@@ -510,12 +523,14 @@ export default function NuevaRenunciaForm({
                 </button>
               </div>
             )}
-          </fieldset>
+          </section>
 
           {/* 2. Designaciones activas */}
           {selectedDocente && (
-            <fieldset className="nr-section">
-              <legend className="nr-section-title">2. Designación activa a renunciar</legend>
+            <section className="nr-section" aria-labelledby={designacionSectionId}>
+              <h2 id={designacionSectionId} className="nr-section-title">
+                2. Designación activa a renunciar
+              </h2>
 
               {isLoadingDesignaciones && (
                 <p className="nr-loading-text">Cargando designaciones activas del docente...</p>
@@ -585,12 +600,14 @@ export default function NuevaRenunciaForm({
                   })}
                 </div>
               )}
-            </fieldset>
+            </section>
           )}
 
           {/* 3. Datos de la renuncia */}
-          <fieldset className="nr-section">
-            <legend className="nr-section-title">3. Datos de la Renuncia</legend>
+          <section className="nr-section" aria-labelledby={datosSectionId}>
+            <h2 id={datosSectionId} className="nr-section-title">
+              3. Datos de la Renuncia
+            </h2>
 
             <div className="nr-switch-card">
               <label htmlFor={parteSwitchId} className="nr-switch-label">
@@ -664,15 +681,22 @@ export default function NuevaRenunciaForm({
                 <label htmlFor={fechaEfectivaId} className="nr-label">
                   Fecha efectiva de renuncia <span className="nr-req">*</span>
                 </label>
-                <input
-                  id={fechaEfectivaId}
-                  type="date"
-                  className="nr-input"
-                  value={fechaEfectiva}
-                  onChange={(e) => setFechaEfectiva(e.target.value)}
-                  disabled={isSubmitting}
-                  required
-                />
+                <div className="nr-datepicker-wrap">
+                  <DatePicker
+                    id={fechaEfectivaId}
+                    selected={parseIsoToLocalDate(fechaEfectiva)}
+                    onChange={(date: Date | null) => setFechaEfectiva(formatLocalDateToIso(date))}
+                    dateFormat="dd/MM/yyyy"
+                    locale="es"
+                    placeholderText="dd/mm/aaaa"
+                    autoComplete="off"
+                    className="nr-input nr-input--date"
+                    wrapperClassName="nr-datepicker-fullwidth"
+                    disabled={isSubmitting}
+                    required
+                  />
+                  <FiCalendar className="nr-datepicker-icon" size={16} aria-hidden="true" />
+                </div>
               </div>
             </div>
 
@@ -749,7 +773,7 @@ export default function NuevaRenunciaForm({
                 </ul>
               )}
             </div>
-          </fieldset>
+          </section>
 
           <footer className="nr-footer">
             <button

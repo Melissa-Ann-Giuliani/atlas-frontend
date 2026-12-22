@@ -1,12 +1,19 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { FiAlertCircle, FiCheckCircle, FiFileText, FiX } from 'react-icons/fi';
+import DatePicker, { registerLocale } from 'react-datepicker';
+import { es } from 'date-fns/locale/es';
+import 'react-datepicker/dist/react-datepicker.css';
+import { FiAlertCircle, FiCalendar, FiCheckCircle, FiFileText, FiX } from 'react-icons/fi';
 import {
   actualizarResolucionRenuncia,
   formatDateShortEs,
+  formatLocalDateToIso,
   MAX_NRO_RESOLUCION_RENUNCIA,
+  parseIsoToLocalDate,
   type RenunciaDetailDTO,
 } from '../../../utils/gestionRenuncias';
 import './CargarResolucionModal.css';
+
+registerLocale('es', es);
 
 export interface CargarResolucionTarget {
   renunciaId: number;
@@ -183,14 +190,21 @@ export default function CargarResolucionModal({
             <label htmlFor={fechaEfectivaId} className="cargar-resolucion-label">
               Fecha efectiva (opcional — ajustar si difiere en la resolución)
             </label>
-            <input
-              id={fechaEfectivaId}
-              type="date"
-              className="cargar-resolucion-input"
-              value={fechaEfectiva}
-              onChange={(e) => setFechaEfectiva(e.target.value)}
-              disabled={isSubmitting}
-            />
+            <div className="cargar-resolucion-datepicker-wrap">
+              <DatePicker
+                id={fechaEfectivaId}
+                selected={parseIsoToLocalDate(fechaEfectiva)}
+                onChange={(date: Date | null) => setFechaEfectiva(formatLocalDateToIso(date))}
+                dateFormat="dd/MM/yyyy"
+                locale="es"
+                placeholderText="dd/mm/aaaa"
+                autoComplete="off"
+                className="cargar-resolucion-input cargar-resolucion-input--date"
+                wrapperClassName="cargar-resolucion-datepicker-fullwidth"
+                disabled={isSubmitting}
+              />
+              <FiCalendar className="cargar-resolucion-datepicker-icon" size={16} aria-hidden="true" />
+            </div>
             <span className="cargar-resolucion-hint">
               Si la fecha efectiva es hoy o anterior, la renuncia pasará inmediatamente a estado{' '}
               <strong>Efectiva</strong>. Si es futura, quedará en estado <strong>Resuelta</strong>.

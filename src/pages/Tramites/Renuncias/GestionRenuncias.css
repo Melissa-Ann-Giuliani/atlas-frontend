@@ -225,6 +225,28 @@
   padding-left: 31px;
 }
 
+.gr-datepicker-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.gr-datepicker-fullwidth {
+  width: 100%;
+}
+
+.gr-filter-input--date {
+  padding-right: 34px;
+}
+
+.gr-datepicker-icon {
+  position: absolute;
+  right: 11px;
+  color: #5b695d;
+  pointer-events: none;
+}
+
 .gr-docente-dropdown {
   position: absolute;
   top: calc(100% + 4px);

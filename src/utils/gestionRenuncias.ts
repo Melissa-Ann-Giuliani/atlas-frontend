@@ -203,6 +203,50 @@ export const getEstadoRenunciaVariant = (
   return 'efectiva';
 };
 
+export const parseIsoToLocalDate = (iso?: string | null): Date | null => {
+  if (!iso) return null;
+  const clean = iso.trim().split('T')[0];
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(clean)) return null;
+  const [y, m, d] = clean.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  if (
+    Number.isNaN(date.getTime()) ||
+    date.getFullYear() !== y ||
+    date.getMonth() !== m - 1 ||
+    date.getDate() !== d
+  ) {
+    return null;
+  }
+  return date;
+};
+
+export const formatLocalDateToIso = (date: Date | null): string => {
+  if (!date || Number.isNaN(date.getTime())) return '';
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+
+export const formatMotivoRenunciaLabel = (nombre?: string | null): string => {
+  const trimmed = (nombre ?? '').trim();
+  if (!trimmed) return '';
+  if (/^cese de actividad en caso de baja por sanci[oó]n$/i.test(trimmed)) {
+    return 'Cese de actividad';
+  }
+  return trimmed;
+};
+
+const normalizeRenunciaListItem = (item: RenunciaListDTO): RenunciaListDTO => ({
+  ...item,
+  motivoNombre: formatMotivoRenunciaLabel(item.motivoNombre),
+});
+
+const normalizeRenunciaDetail = (detail: RenunciaDetailDTO): RenunciaDetailDTO => ({
+  ...detail,
+  motivoNombre: formatMotivoRenunciaLabel(detail.motivoNombre),
+});
+
 /**
  * GET /api/motivos-renuncia
  */
@@ -241,7 +285,9 @@ export const fetchMotivosRenuncia = async (
       const rec = item as Record<string, unknown>;
       const id = Number(rec.id ?? rec.motivoId);
       if (!Number.isFinite(id) || id <= 0) return null;
-      const nombre = String(rec.nombre ?? rec.motivoNombre ?? `Motivo #${id}`).trim();
+      const nombre = formatMotivoRenunciaLabel(
+        String(rec.nombre ?? rec.motivoNombre ?? `Motivo #${id}`)
+      );
       return { id, nombre };
     })
     .filter((item): item is MotivoRenuncia => item !== null)
@@ -298,7 +344,9 @@ export const fetchRenuncias = async (
 
   const data = await response.json();
   return {
-    content: Array.isArray(data?.content) ? data.content : [],
+    content: Array.isArray(data?.content)
+      ? (data.content as RenunciaListDTO[]).map(normalizeRenunciaListItem)
+      : [],
     totalElements: typeof data?.totalElements === 'number' ? data.totalElements : 0,
     totalPages: typeof data?.totalPages === 'number' ? data.totalPages : 0,
     number: typeof data?.number === 'number' ? data.number : (params.page ?? 0),
@@ -337,7 +385,7 @@ export const fetchRenunciaDetalle = async (
     throw new ApiRequestError(msg, response.status);
   }
 
-  return (await response.json()) as RenunciaDetailDTO;
+  return normalizeRenunciaDetail((await response.json()) as RenunciaDetailDTO);
 };
 
 /**
@@ -406,7 +454,7 @@ export const crearRenuncia = async (
     throw new ApiRequestError(msg, response.status);
   }
 
-  return (await response.json()) as RenunciaDetailDTO;
+  return normalizeRenunciaDetail((await response.json()) as RenunciaDetailDTO);
 };
 
 /**
@@ -450,7 +498,7 @@ export const actualizarResolucionRenuncia = async (
     throw new ApiRequestError(msg, response.status);
   }
 
-  return (await response.json()) as RenunciaDetailDTO;
+  return normalizeRenunciaDetail((await response.json()) as RenunciaDetailDTO);
 };
 
 /**

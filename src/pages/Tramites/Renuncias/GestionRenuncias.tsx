@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import DatePicker, { registerLocale } from 'react-datepicker';
+import { es } from 'date-fns/locale/es';
+import 'react-datepicker/dist/react-datepicker.css';
 import {
   FiAlertCircle,
+  FiCalendar,
   FiCheckCircle,
   FiChevronLeft,
   FiChevronRight,
@@ -21,8 +25,10 @@ import {
   fetchUnidadesCatalog,
   formatDateShortEs,
   formatEstadoRenunciaLabel,
+  formatLocalDateToIso,
   getEstadoRenunciaVariant,
   normalizeEstadoRenuncia,
+  parseIsoToLocalDate,
   searchDocentesForRenuncia,
   type DocenteSearchOption,
   type MotivoRenuncia,
@@ -33,6 +39,8 @@ import {
 import CargarResolucionModal, { type CargarResolucionTarget } from './CargarResolucionModal';
 import NuevaRenunciaForm from './NuevaRenunciaForm';
 import './GestionRenuncias.css';
+
+registerLocale('es', es);
 
 interface GestionRenunciasProps {
   onLogout?: () => void;
@@ -316,6 +324,30 @@ export default function GestionRenuncias({ onLogout }: GestionRenunciasProps) {
     );
   }
 
+  if (comprobanteDetalle) {
+    return (
+      <>
+        <RenunciaComprobanteModal
+          mode="page"
+          detalle={comprobanteDetalle}
+          canManage={canManage}
+          onCargarResolucion={handleOpenResolucionFromModal}
+          onClose={() => setComprobanteDetalle(null)}
+          onLogout={onLogout}
+        />
+
+        {resolucionTarget && (
+          <CargarResolucionModal
+            target={resolucionTarget}
+            onClose={() => setResolucionTarget(null)}
+            onSuccess={handleResolucionUpdated}
+            onLogout={onLogout}
+          />
+        )}
+      </>
+    );
+  }
+
   if (viewMode === 'nueva' && canManage) {
     return (
       <>
@@ -331,16 +363,6 @@ export default function GestionRenuncias({ onLogout }: GestionRenunciasProps) {
           onVerComprobante={(detail) => setComprobanteDetalle(detail)}
           onLogout={onLogout}
         />
-
-        {comprobanteDetalle && (
-          <RenunciaComprobanteModal
-            detalle={comprobanteDetalle}
-            canManage={canManage}
-            onCargarResolucion={handleOpenResolucionFromModal}
-            onClose={() => setComprobanteDetalle(null)}
-            onLogout={onLogout}
-          />
-        )}
 
         {resolucionTarget && (
           <CargarResolucionModal
@@ -570,16 +592,23 @@ export default function GestionRenuncias({ onLogout }: GestionRenunciasProps) {
             <label htmlFor={fechaDesdeId} className="gr-filter-label">
               Desde
             </label>
-            <input
-              id={fechaDesdeId}
-              type="date"
-              className="gr-filter-input"
-              value={fechaDesde}
-              onChange={(e) => {
-                setFechaDesde(e.target.value);
-                setPage(0);
-              }}
-            />
+            <div className="gr-datepicker-wrap">
+              <DatePicker
+                id={fechaDesdeId}
+                selected={parseIsoToLocalDate(fechaDesde)}
+                onChange={(date: Date | null) => {
+                  setFechaDesde(formatLocalDateToIso(date));
+                  setPage(0);
+                }}
+                dateFormat="dd/MM/yyyy"
+                locale="es"
+                placeholderText="dd/mm/aaaa"
+                autoComplete="off"
+                className="gr-filter-input gr-filter-input--date"
+                wrapperClassName="gr-datepicker-fullwidth"
+              />
+              <FiCalendar className="gr-datepicker-icon" size={15} aria-hidden="true" />
+            </div>
           </div>
 
           {/* Fecha Hasta */}
@@ -587,16 +616,23 @@ export default function GestionRenuncias({ onLogout }: GestionRenunciasProps) {
             <label htmlFor={fechaHastaId} className="gr-filter-label">
               Hasta
             </label>
-            <input
-              id={fechaHastaId}
-              type="date"
-              className="gr-filter-input"
-              value={fechaHasta}
-              onChange={(e) => {
-                setFechaHasta(e.target.value);
-                setPage(0);
-              }}
-            />
+            <div className="gr-datepicker-wrap">
+              <DatePicker
+                id={fechaHastaId}
+                selected={parseIsoToLocalDate(fechaHasta)}
+                onChange={(date: Date | null) => {
+                  setFechaHasta(formatLocalDateToIso(date));
+                  setPage(0);
+                }}
+                dateFormat="dd/MM/yyyy"
+                locale="es"
+                placeholderText="dd/mm/aaaa"
+                autoComplete="off"
+                className="gr-filter-input gr-filter-input--date"
+                wrapperClassName="gr-datepicker-fullwidth"
+              />
+              <FiCalendar className="gr-datepicker-icon" size={15} aria-hidden="true" />
+            </div>
           </div>
         </div>
       </section>
@@ -743,16 +779,6 @@ export default function GestionRenuncias({ onLogout }: GestionRenunciasProps) {
       </section>
 
       {/* Modals */}
-      {comprobanteDetalle && (
-        <RenunciaComprobanteModal
-          detalle={comprobanteDetalle}
-          canManage={canManage}
-          onCargarResolucion={handleOpenResolucionFromModal}
-          onClose={() => setComprobanteDetalle(null)}
-          onLogout={onLogout}
-        />
-      )}
-
       {resolucionTarget && (
         <CargarResolucionModal
           target={resolucionTarget}
